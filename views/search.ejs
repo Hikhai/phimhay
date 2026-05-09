@@ -1,0 +1,76 @@
+<%- include('partials/header') %>
+
+<main>
+  <div class="container">
+
+    <!-- Search Header -->
+    <div class="search-page-header">
+      <h1 class="search-kw">
+        Kết quả tìm kiếm: <span>"<%= keyword %>"</span>
+      </h1>
+      <p class="search-count">
+        <% if(movies && movies.length > 0) { %>
+          Tìm thấy <strong><%= movies.length %></strong> kết quả
+        <% } else { %>
+          Không tìm thấy kết quả nào
+        <% } %>
+      </p>
+    </div>
+
+    <!-- Results -->
+    <% if(movies && movies.length > 0) { %>
+      <div class="movies-grid">
+        <% movies.forEach(movie => { %>
+          <%- include('partials/movie-card', { movie }) %>
+        <% }) %>
+      </div>
+
+      <!-- Pagination -->
+      <% if(totalPages > 1) { %>
+        <div class="paging">
+          <a href="?q=<%= keyword %>&page=<%= page-1 %>"
+             class="page-btn <%= page<=1 ? 'disabled':'' %>">
+            <i class="fa fa-chevron-left"></i>
+          </a>
+
+          <%
+            let start = Math.max(1, page-2);
+            let end   = Math.min(totalPages, page+2);
+          %>
+
+          <% if(start > 1) { %>
+            <a href="?q=<%= keyword %>&page=1" class="page-btn">1</a>
+            <% if(start > 2) { %><span class="page-btn disabled">...</span><% } %>
+          <% } %>
+
+          <% for(let i = start; i <= end; i++) { %>
+            <a href="?q=<%= keyword %>&page=<%= i %>"
+               class="page-btn <%= i===page ? 'active':'' %>">
+              <%= i %>
+            </a>
+          <% } %>
+
+          <% if(end < totalPages) { %>
+            <% if(end < totalPages-1) { %><span class="page-btn disabled">...</span><% } %>
+            <a href="?q=<%= keyword %>&page=<%= totalPages %>" class="page-btn"><%= totalPages %></a>
+          <% } %>
+
+          <a href="?q=<%= keyword %>&page=<%= page+1 %>"
+             class="page-btn <%= page>=totalPages ? 'disabled':'' %>">
+            <i class="fa fa-chevron-right"></i>
+          </a>
+        </div>
+      <% } %>
+
+    <% } else { %>
+      <div class="empty-state">
+        <i class="fa fa-search"></i>
+        <p>Không tìm thấy phim "<strong><%= keyword %></strong>"</p>
+        <span>Thử tìm với từ khóa khác nhé!</span>
+      </div>
+    <% } %>
+
+  </div>
+</main>
+
+<%- include('partials/footer') %>

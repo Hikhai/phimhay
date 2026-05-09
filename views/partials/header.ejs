@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= title %></title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.css">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body data-user-id="<%= locals.user ? user.id : '' %>">
+
+<nav class="navbar" id="navbar">
+  <div class="container nav-inner">
+
+    <!-- Logo -->
+    <a href="/" class="logo">
+      <div class="logo-box">▶</div>
+      <span class="logo-name">Phim<em>Hay</em></span>
+    </a>
+
+    <!-- Links -->
+    <ul class="nav-links">
+      <li class="nav-item">
+        <a href="/" class="nav-link <%= currentPage==='home' ? 'active':'' %>">Trang Chủ</a>
+      </li>
+      <li class="nav-item">
+        <a href="/danh-sach/phim-bo" class="nav-link <%= currentPage==='phim-bo' ? 'active':'' %>">Phim Bộ</a>
+      </li>
+      <li class="nav-item">
+        <a href="/danh-sach/phim-le" class="nav-link <%= currentPage==='phim-le' ? 'active':'' %>">Phim Lẻ</a>
+      </li>
+      <li class="nav-item">
+        <a href="/danh-sach/hoat-hinh" class="nav-link <%= currentPage==='hoat-hinh' ? 'active':'' %>">Hoạt Hình</a>
+      </li>
+      <li class="nav-item">
+        <a href="/danh-sach/tv-shows" class="nav-link <%= currentPage==='tv-shows' ? 'active':'' %>">TV Shows</a>
+      </li>
+
+      <!-- Dropdown Thể Loại -->
+      <li class="nav-item">
+        <a href="#" class="nav-link">
+          Thể Loại <i class="fa fa-chevron-down fa-xs"></i>
+        </a>
+        <div class="nav-dropdown">
+          <div class="dropdown-grid">
+            <% categories.slice(0,24).forEach(c => { %>
+              <a href="/the-loai/<%= c.slug %>" class="dd-link"><%= c.name %></a>
+            <% }) %>
+          </div>
+        </div>
+      </li>
+
+      <!-- Dropdown Quốc Gia -->
+      <li class="nav-item">
+        <a href="#" class="nav-link">
+          Quốc Gia <i class="fa fa-chevron-down fa-xs"></i>
+        </a>
+        <div class="nav-dropdown">
+          <div class="dropdown-grid">
+            <% countries.slice(0,24).forEach(c => { %>
+              <a href="/quoc-gia/<%= c.slug %>" class="dd-link"><%= c.name %></a>
+            <% }) %>
+          </div>
+        </div>
+      </li>
+    </ul>
+
+    <!-- Right -->
+    <div class="nav-right">
+        <!-- User Menu -->
+        <% if(locals.user) { %>
+          <div class="user-menu nav-item">
+            <button class="user-btn nav-link">
+              <% if(user.avatar) { %>
+                <img src="<%= user.avatar %>" class="user-avatar" alt="<%= user.username %>">
+              <% } else { %>
+                <div class="user-avatar-text">
+                  <%= user.username.charAt(0).toUpperCase() %>
+                </div>
+              <% } %>
+              <span class="user-name-text"><%= user.username %></span>
+              <i class="fa fa-chevron-down fa-xs"></i>
+            </button>
+            <div class="nav-dropdown user-dropdown">
+              <a href="/user/profile"   class="dd-link"><i class="fa fa-user"></i> Trang Cá Nhân</a>
+              <a href="/user/favorites" class="dd-link"><i class="fa fa-heart"></i> Phim Yêu Thích</a>
+              <a href="/user/history"   class="dd-link"><i class="fa fa-history"></i> Lịch Sử Xem</a>
+              <div style="border-top:1px solid rgba(255,255,255,.06);margin:6px 0"></div>
+              <a href="/auth/logout"    class="dd-link" style="color:#e63946">
+                <i class="fa fa-sign-out-alt"></i> Đăng Xuất
+              </a>
+            </div>
+          </div>
+        <% } else { %>
+          <a href="/auth/login"    class="nav-auth-btn login-btn">Đăng Nhập</a>
+          <a href="/auth/register" class="nav-auth-btn register-btn">Đăng Ký</a>
+        <% } %>
+      <!-- Search inline với live suggest -->
+      <div class="nav-search" id="navSearch">
+        <div class="nav-search-inner">
+          <form action="/tim-kiem" method="GET" id="searchForm">
+            <input
+              type="text"
+              name="q"
+              id="searchInput"
+              class="nav-search-input"
+              placeholder="Tìm phim, diễn viên... (Ctrl+K)"
+              value="<%= typeof keyword !== 'undefined' ? keyword : '' %>"
+              autocomplete="off">
+          </form>
+
+          <!-- Suggest dropdown -->
+          <div class="search-suggest" id="searchSuggest"></div>
+        </div>
+
+        <button type="button" class="nav-search-btn" id="btnSearch" title="Tìm kiếm">
+          <i class="fa fa-search" id="searchIcon"></i>
+        </button>
+      </div>
+
+      <!-- Hamburger -->
+      <button class="hamburger" id="hamburger" aria-label="Menu">
+        <span></span><span></span><span></span>
+      </button>
+    </div>
+
+  </div>
+</nav>
+
+<!-- Mobile Drawer -->
+<div class="drawer" id="drawer">
+  <a href="/"                    class="drawer-link"><i class="fa fa-home"></i> Trang Chủ</a>
+  <a href="/danh-sach/phim-bo"   class="drawer-link"><i class="fa fa-tv"></i> Phim Bộ</a>
+  <a href="/danh-sach/phim-le"   class="drawer-link"><i class="fa fa-film"></i> Phim Lẻ</a>
+  <a href="/danh-sach/hoat-hinh" class="drawer-link"><i class="fa fa-star"></i> Hoạt Hình</a>
+  <a href="/danh-sach/tv-shows"  class="drawer-link"><i class="fa fa-satellite-dish"></i> TV Shows</a>
+  <div class="drawer-divider">Thể Loại</div>
+  <% categories.slice(0,12).forEach(c => { %>
+    <a href="/the-loai/<%= c.slug %>" class="drawer-link">
+      <i class="fa fa-tag"></i> <%= c.name %>
+    </a>
+  <% }) %>
+  <div class="drawer-divider">Quốc Gia</div>
+  <% countries.slice(0,8).forEach(c => { %>
+    <a href="/quoc-gia/<%= c.slug %>" class="drawer-link">
+      <i class="fa fa-flag"></i> <%= c.name %>
+    </a>
+  <% }) %>
+</div>
+<div class="backdrop" id="backdrop"></div>

@@ -1,0 +1,123 @@
+<%- include('partials/header') %>
+
+<!-- HERO -->
+<% if(phimMoi && phimMoi.length > 0) { const h = phimMoi[0]; %>
+<section class="hero">
+  <div class="hero-img" style="background-image:url('<%= h.thumbUrl || h.posterUrl %>')"></div>
+  <div class="hero-shade"></div>
+  <div class="hero-content">
+    <div class="hero-inner">
+
+      <div class="hero-pills">
+        <% if(h.quality){ %><span class="pill pill-red"><%= h.quality %></span><% } %>
+        <% if(h.lang){ %>   <span class="pill pill-yellow"><%= h.lang %></span><% } %>
+        <span class="pill pill-outline">Mới Cập Nhật</span>
+      </div>
+
+      <h1 class="hero-title"><%= h.name %></h1>
+      <% if(h.originName){ %><p class="hero-sub"><%= h.originName %></p><% } %>
+
+      <div class="hero-stats">
+        <% if(h.year){ %>
+          <span class="hero-stat"><i class="fa fa-calendar-alt"></i> <%= h.year %></span>
+        <% } %>
+        <% if(h.episodeCurrent){ %>
+          <span class="hero-stat"><i class="fa fa-film"></i> <%= h.episodeCurrent %></span>
+        <% } %>
+      </div>
+
+      <div class="hero-actions">
+        <a href="/xem/<%= h.slug %>"  class="btn-watch"><i class="fa fa-play"></i> Xem Ngay</a>
+        <a href="/phim/<%= h.slug %>" class="btn-detail"><i class="fa fa-info-circle"></i> Chi Tiết</a>
+      </div>
+
+    </div>
+  </div>
+</section>
+<% } %>
+
+<!-- CONTENT -->
+<div class="content">
+  <div class="container">
+
+    <!-- Phim Mới -->
+    <div class="section reveal">
+      <div class="section-head">
+        <div class="section-title-wrap">
+          <div class="section-bar"></div>
+          <h2 class="section-title">Phim Mới Cập Nhật</h2>
+        </div>
+        <a href="/danh-sach/phim-bo" class="section-viewall">Xem tất cả →</a>
+      </div>
+      <div class="swiper swiper-movie" id="sw1">
+        <div class="swiper-wrapper">
+          <% phimMoi.forEach(m => { %>
+            <div class="swiper-slide"><%- include('partials/movie-card', {movie:m}) %></div>
+          <% }) %>
+        </div>
+        <div class="swiper-button-prev"></div>
+        <div class="swiper-button-next"></div>
+      </div>
+    </div>
+
+    <!-- Phim Bộ -->
+    <div class="section reveal">
+      <div class="section-head">
+        <div class="section-title-wrap">
+          <div class="section-bar"></div>
+          <h2 class="section-title">Phim Bộ</h2>
+        </div>
+        <a href="/danh-sach/phim-bo" class="section-viewall">Xem tất cả →</a>
+      </div>
+      <div class="swiper swiper-movie" id="sw2">
+        <div class="swiper-wrapper">
+          <% phimBo.forEach(m => { %>
+            <div class="swiper-slide"><%- include('partials/movie-card', {movie:m}) %></div>
+          <% }) %>
+        </div>
+        <div class="swiper-button-prev"></div>
+        <div class="swiper-button-next"></div>
+      </div>
+    </div>
+
+    <!-- Phim Lẻ -->
+    <div class="section reveal">
+      <div class="section-head">
+        <div class="section-title-wrap">
+          <div class="section-bar"></div>
+          <h2 class="section-title">Phim Lẻ</h2>
+        </div>
+        <a href="/danh-sach/phim-le" class="section-viewall">Xem tất cả →</a>
+      </div>
+      <div class="swiper swiper-movie" id="sw3">
+        <div class="swiper-wrapper">
+          <% phimLe.forEach(m => { %>
+            <div class="swiper-slide"><%- include('partials/movie-card', {movie:m}) %></div>
+          <% }) %>
+        </div>
+        <div class="swiper-button-prev"></div>
+        <div class="swiper-button-next"></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<%- include('partials/footer') %>
+
+<script>
+const cfg = {
+  slidesPerView: 3,
+  spaceBetween: 10,
+  navigation: { nextEl:'.swiper-button-next', prevEl:'.swiper-button-prev' },
+  breakpoints: {
+    480:  { slidesPerView:4  },
+    768:  { slidesPerView:5  },
+    1024: { slidesPerView:6  },
+    1280: { slidesPerView:7  },
+  }
+};
+new Swiper('#sw1', cfg);
+new Swiper('#sw2', cfg);
+new Swiper('#sw3', cfg);
+</script>

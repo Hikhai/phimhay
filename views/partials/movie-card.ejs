@@ -1,0 +1,32 @@
+<div class="card">
+  <a href="/phim/<%= movie.slug %>">
+    <div class="card-thumb">
+      <img src="<%= movie.thumbUrl || movie.posterUrl || '/images/no-image.jpg' %>"
+           alt="<%= movie.name %>"
+           loading="lazy"
+           onerror="this.src='/images/no-image.jpg'">
+
+      <!-- Overlay -->
+      <div class="card-overlay">
+        <div class="card-play"><i class="fa fa-play"></i></div>
+      </div>
+
+      <!-- Badges -->
+      <div class="card-badges">
+        <% if(movie.quality){ %><span class="badge badge-red"><%= movie.quality %></span><% } %>
+        <% if(movie.lang){ %>   <span class="badge badge-yellow"><%= movie.lang %></span><% } %>
+      </div>
+
+      <!-- Episode -->
+      <% if(movie.episodeCurrent){ %>
+        <span class="card-ep"><%= movie.episodeCurrent %></span>
+      <% } %>
+    </div>
+
+    <div class="card-info">
+      <p class="card-name"><%= movie.name %></p>
+      <p class="card-origin"><%= movie.originName || '&nbsp;' %></p>
+      <% if(movie.year){ %><p class="card-year"><%= movie.year %></p><% } %>
+    </div>
+  </a>
+</div>

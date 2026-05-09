@@ -1,0 +1,73 @@
+<%- include('partials/header') %>
+
+<main>
+  <div class="container">
+
+    <!-- Page Header -->
+    <div class="page-header">
+      <h1 class="page-title">
+        <span><%= filterTitle %></span>
+      </h1>
+      <p class="page-sub">Tìm thấy nhiều bộ phim hay đang chờ bạn khám phá</p>
+    </div>
+
+    <!-- Grid phim -->
+    <% if(movies && movies.length > 0) { %>
+      <div class="movies-grid">
+        <% movies.forEach(movie => { %>
+          <%- include('partials/movie-card', { movie }) %>
+        <% }) %>
+      </div>
+    <% } else { %>
+      <div class="empty-state">
+        <i class="fa fa-film"></i>
+        <p>Không tìm thấy phim nào!</p>
+      </div>
+    <% } %>
+
+    <!-- Pagination -->
+    <% if(totalPages > 1) { %>
+      <div class="paging">
+
+        <!-- Prev -->
+        <a href="?page=<%= page-1 %>"
+           class="page-btn <%= page<=1 ? 'disabled':'' %>">
+          <i class="fa fa-chevron-left"></i>
+        </a>
+
+        <!-- Pages -->
+        <%
+          let start = Math.max(1, page - 2);
+          let end   = Math.min(totalPages, page + 2);
+        %>
+
+        <% if(start > 1) { %>
+          <a href="?page=1" class="page-btn">1</a>
+          <% if(start > 2) { %><span class="page-btn disabled">...</span><% } %>
+        <% } %>
+
+        <% for(let i = start; i <= end; i++) { %>
+          <a href="?page=<%= i %>"
+             class="page-btn <%= i===page ? 'active':'' %>">
+            <%= i %>
+          </a>
+        <% } %>
+
+        <% if(end < totalPages) { %>
+          <% if(end < totalPages-1) { %><span class="page-btn disabled">...</span><% } %>
+          <a href="?page=<%= totalPages %>" class="page-btn"><%= totalPages %></a>
+        <% } %>
+
+        <!-- Next -->
+        <a href="?page=<%= page+1 %>"
+           class="page-btn <%= page>=totalPages ? 'disabled':'' %>">
+          <i class="fa fa-chevron-right"></i>
+        </a>
+
+      </div>
+    <% } %>
+
+  </div>
+</main>
+
+<%- include('partials/footer') %>

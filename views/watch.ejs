@@ -1,0 +1,319 @@
+<%- include('partials/header') %>
+
+<%
+  // Phân loại server theo tên — PHẢI GIỮ LẠI để dùng trong template
+  const vsServers = movie.episodes.filter(s =>
+    s.serverName && s.serverName.toLowerCase().includes('vietsub'));
+
+  const ltServers = movie.episodes.filter(s =>
+    s.serverName && (
+      s.serverName.toLowerCase().includes('lồng tiếng') ||
+      s.serverName.toLowerCase().includes('long tieng') ||
+      s.serverName.toLowerCase().includes('thuyết minh') ||
+      s.serverName.toLowerCase().includes('thuyet minh')
+    ));
+
+  const otherServers = movie.episodes.filter(s =>
+    !vsServers.includes(s) && !ltServers.includes(s));
+
+  // defaultAudioType được truyền từ controller — không tính lại ở đây
+%>
+
+<main class="watch-page"
+      data-movie-slug="<%= movie.slug %>"
+      data-movie-name="<%= movie.name %>"
+      data-movie-thumb="<%= movie.thumbUrl || movie.posterUrl || '' %>"
+      data-movie-year="<%= movie.year || '' %>"
+      data-movie-quality="<%= movie.quality || '' %>">
+
+  <!-- ===== PLAYER AREA ===== -->
+  <div class="player-section">
+
+    <div class="player-wrap">
+      <% if(currentEpisode && currentEpisode.linkEmbed) { %>
+        <iframe
+          id="mainPlayer"
+          src="<%= currentEpisode.linkEmbed %>"
+          allowfullscreen
+          frameborder="0"
+          scrolling="no"
+          allow="autoplay; encrypted-media; fullscreen; picture-in-picture">
+        </iframe>
+      <% } else { %>
+        <div class="player-error">
+          <i class="fa fa-exclamation-triangle"></i>
+          <p>Không tìm thấy nguồn phim!</p>
+          <a href="/phim/<%= movie.slug %>" class="btn-watch" style="margin-top:16px">
+            ← Quay lại
+          </a>
+        </div>
+      <% } %>
+    </div>
+
+    <!-- Info Bar dưới player -->
+    <div class="player-bar">
+      <div class="player-bar-inner">
+        <div class="pbar-left">
+          <a href="/phim/<%= movie.slug %>" class="back-btn" title="Quay lại">
+            <i class="fa fa-arrow-left"></i>
+          </a>
+          <div class="pbar-title">
+            <span class="pbar-movie"><%= movie.name %></span>
+            <span class="pbar-ep" id="currentEpName">
+              <% if(currentEpisode) { %>— <%= currentEpisode.name %><% } %>
+            </span>
+          </div>
+        </div>
+        <div class="pbar-right">
+          <% if(movie.quality) { %>
+            <span class="badge badge-red"><%= movie.quality %></span>
+          <% } %>
+          <% if(movie.lang) { %>
+            <span class="badge badge-yellow"><%= movie.lang %></span>
+          <% } %>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ===== BODY ===== -->
+  <div class="container watch-body">
+    <div class="watch-layout">
+
+      <!-- LEFT COL -->
+      <div class="watch-left">
+
+        <% if(movie.episodes && movie.episodes.length > 0 &&
+              movie.episodes[0].episodes && movie.episodes[0].episodes.length > 0) { %>
+
+          <div class="watch-card reveal" id="episodeCard">
+
+            <!-- AUDIO TYPE TABS -->
+            <div class="audio-tabs" id="audioTabs">
+              <% if(vsServers.length > 0) { %>
+                <button class="audio-tab" data-type="vietsub">
+                  <i class="fa fa-closed-captioning"></i> Vietsub
+                  <span class="audio-count"><%= vsServers.length %></span>
+                </button>
+              <% } %>
+              <% if(ltServers.length > 0) { %>
+                <button class="audio-tab" data-type="lồng tiếng">
+                  <i class="fa fa-microphone"></i> Lồng Tiếng
+                  <span class="audio-count"><%= ltServers.length %></span>
+                </button>
+              <% } %>
+              <% if(otherServers.length > 0) { %>
+                <button class="audio-tab" data-type="other">
+                  <i class="fa fa-globe"></i> Khác
+                  <span class="audio-count"><%= otherServers.length %></span>
+                </button>
+              <% } %>
+            </div>
+
+            <!-- SERVER + EPISODES -->
+            <div class="server-episode-wrap" id="serverEpisodeWrap">
+              <% movie.episodes.forEach((server, si) => {
+                const sName = (server.serverName || '').toLowerCase();
+                let sType = 'other';
+                if (sName.includes('vietsub')) {
+                  sType = 'vietsub';
+                } else if (
+                  sName.includes('lồng tiếng') ||
+                  sName.includes('long tieng') ||
+                  sName.includes('thuyết minh') ||
+                  sName.includes('thuyet minh')
+                ) {
+                  sType = 'lồng tiếng';
+                }
+              %>
+
+                <div class="server-block"
+                     data-server="<%= si %>"
+                     data-type="<%= sType %>">
+
+                  <div class="server-header">
+                    <div class="server-name-wrap">
+                      <% if(sType === 'vietsub') { %>
+                        <span class="server-type-icon vs">VS</span>
+                      <% } else if(sType === 'lồng tiếng') { %>
+                        <span class="server-type-icon lt">LT</span>
+                      <% } else { %>
+                        <span class="server-type-icon ot">KH</span>
+                      <% } %>
+                      <span class="server-name">
+                        <%= server.serverName || `Server ${si+1}` %>
+                      </span>
+                    </div>
+                    <span class="server-ep-count"><%= server.episodes.length %> tập</span>
+                  </div>
+
+                  <div class="ep-grid active">
+                    <% server.episodes.forEach((ep, ei) => { %>
+                      <a href="/xem/<%= movie.slug %>/<%= ep.slug %>"
+                         class="ep-btn <%= (si===serverIndex && ei===episodeIndex) ? 'active':'' %>"
+                         data-embed="<%= ep.linkEmbed %>"
+                         data-name="<%= ep.name %>"
+                         data-si="<%= si %>"
+                         data-ei="<%= ei %>">
+                        <%= ep.name %>
+                      </a>
+                    <% }) %>
+                  </div>
+
+                </div>
+              <% }) %>
+            </div>
+
+          </div>
+        <% } %>
+
+        <!-- MOVIE INFO -->
+        <div class="watch-card reveal">
+          <div class="watch-card-head">
+            <h3><i class="fa fa-info-circle"></i> Thông Tin Phim</h3>
+          </div>
+          <div class="watch-info">
+            <a href="/phim/<%= movie.slug %>" class="watch-info-poster">
+              <img src="<%= movie.posterUrl || movie.thumbUrl || '/images/no-image.jpg' %>"
+                   alt="<%= movie.name %>"
+                   onerror="this.src='/images/no-image.jpg'">
+            </a>
+            <div class="watch-info-detail">
+              <p class="win-title"><%= movie.name %></p>
+              <% if(movie.originName) { %>
+                <p class="win-origin"><%= movie.originName %></p>
+              <% } %>
+              <div class="win-meta">
+                <% if(movie.year) { %>
+                  <span><i class="fa fa-calendar-alt"></i> <%= movie.year %></span>
+                <% } %>
+                <% if(movie.time) { %>
+                  <span><i class="fa fa-clock"></i> <%= movie.time %></span>
+                <% } %>
+                <% if(movie.episodeCurrent) { %>
+                  <span><i class="fa fa-film"></i> <%= movie.episodeCurrent %></span>
+                <% } %>
+              </div>
+              <% if(movie.categories && movie.categories.length) { %>
+                <div class="win-tags">
+                  <% movie.categories.forEach(c => { %>
+                    <a href="/the-loai/<%= c.slug %>" class="meta-tag"><%= c.name %></a>
+                  <% }) %>
+                </div>
+              <% } %>
+              <% if(movie.content) { %>
+                <p class="win-desc">
+                  <%= movie.content.replace(/<[^>]*>/g,'').substring(0,180) %>...
+                </p>
+              <% } %>
+              <a href="/phim/<%= movie.slug %>" class="win-more">
+                Xem chi tiết <i class="fa fa-arrow-right fa-xs"></i>
+              </a>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- RIGHT COL -->
+      <div class="watch-right">
+        <div class="watch-card reveal">
+          <div class="watch-card-head">
+            <h3><i class="fa fa-fire"></i> Có Thể Bạn Thích</h3>
+          </div>
+          <div class="related-placeholder">
+            <i class="fa fa-spinner fa-spin"></i>
+            <p>Đang tải...</p>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</main>
+
+<%- include('partials/footer') %>
+
+<script>
+const player       = document.getElementById('mainPlayer');
+const currentEpEl  = document.getElementById('currentEpName');
+const audioTabs    = document.querySelectorAll('.audio-tab');
+const serverBlocks = document.querySelectorAll('.server-block');
+
+/* ── AUDIO TAB ── */
+const defaultType = '<%= defaultAudioType %>';
+
+function switchAudioType(type) {
+  audioTabs.forEach(t => t.classList.toggle('active', t.dataset.type === type));
+  serverBlocks.forEach(block => {
+    block.style.display = block.dataset.type === type ? 'block' : 'none';
+  });
+}
+
+switchAudioType(defaultType);
+
+audioTabs.forEach(tab => {
+  tab.addEventListener('click', () => switchAudioType(tab.dataset.type));
+});
+
+/* ── CHỌN TẬP ── */
+document.querySelectorAll('.ep-btn').forEach(btn => {
+  btn.addEventListener('click', function(e) {
+    const embed = this.dataset.embed;
+    const name  = this.dataset.name;
+    if (!embed) return;
+    e.preventDefault();
+
+    if (player) player.src = embed;
+
+    document.querySelectorAll('.ep-btn').forEach(b => b.classList.remove('active'));
+    this.classList.add('active');
+
+    if (currentEpEl) currentEpEl.textContent = '— ' + name;
+
+    const href = this.getAttribute('href');
+    if (href) window.history.pushState({}, '', href);
+
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+});
+
+/* ── RELATED FILMS ── */
+(async () => {
+  try {
+    const slug  = '<%= movie.slug %>';
+    const nameQ = '<%= encodeURIComponent(movie.name.split(" ").slice(0,2).join(" ")) %>';
+    const res   = await fetch(`/api/search-suggest?q=${nameQ}`);
+    const data  = await res.json();
+    const items = (data.items || []).filter(m => m.slug !== slug).slice(0, 6);
+    const box   = document.querySelector('.related-placeholder');
+    if (!box) return;
+
+    if (!items.length) {
+      box.innerHTML = '<p style="text-align:center;padding:20px;color:#555">Không có gợi ý</p>';
+      return;
+    }
+
+    box.innerHTML = items.map(m => `
+      <a href="/phim/${m.slug}" class="related-item">
+        <div class="related-thumb">
+          <img src="${m.thumbUrl || '/images/no-image.jpg'}"
+               alt="${m.name}"
+               onerror="this.src='/images/no-image.jpg'">
+          <div class="related-overlay"><i class="fa fa-play"></i></div>
+        </div>
+        <div class="related-info">
+          <p class="related-name">${m.name}</p>
+          <p class="related-meta">
+            ${m.year ? m.year : ''}
+            ${m.quality ? '· ' + m.quality : ''}
+          </p>
+        </div>
+      </a>
+    `).join('');
+  } catch(err) {
+    console.log('Related error:', err);
+  }
+})();
+</script>

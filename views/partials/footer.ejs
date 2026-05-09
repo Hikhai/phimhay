@@ -1,0 +1,59 @@
+<footer class="footer">
+  <div class="container">
+    <div class="footer-grid">
+
+      <div class="footer-brand">
+        <a href="/" class="logo">
+          <div class="logo-box">▶</div>
+          <span class="logo-name">Phim<em>Hay</em></span>
+        </a>
+        <p>Xem phim online miễn phí, chất lượng cao.<br>Cập nhật phim mới nhanh nhất mỗi ngày.</p>
+        <div class="socials">
+          <a href="#" class="social-btn"><i class="fab fa-facebook-f"></i></a>
+          <a href="#" class="social-btn"><i class="fab fa-youtube"></i></a>
+          <a href="#" class="social-btn"><i class="fab fa-tiktok"></i></a>
+          <a href="#" class="social-btn"><i class="fab fa-telegram-plane"></i></a>
+        </div>
+      </div>
+
+      <div class="footer-col">
+        <h5>Danh Mục</h5>
+        <ul>
+          <li><a href="/danh-sach/phim-bo">Phim Bộ</a></li>
+          <li><a href="/danh-sach/phim-le">Phim Lẻ</a></li>
+          <li><a href="/danh-sach/hoat-hinh">Hoạt Hình</a></li>
+          <li><a href="/danh-sach/tv-shows">TV Shows</a></li>
+        </ul>
+      </div>
+
+      <div class="footer-col">
+        <h5>Thể Loại</h5>
+        <ul>
+          <% categories.slice(0,7).forEach(c => { %>
+            <li><a href="/the-loai/<%= c.slug %>"><%= c.name %></a></li>
+          <% }) %>
+        </ul>
+      </div>
+
+      <div class="footer-col">
+        <h5>Quốc Gia</h5>
+        <ul>
+          <% countries.slice(0,7).forEach(c => { %>
+            <li><a href="/quoc-gia/<%= c.slug %>"><%= c.name %></a></li>
+          <% }) %>
+        </ul>
+      </div>
+
+    </div>
+
+    <div class="footer-bar">
+      <p>© 2024 <span>PhimHay</span>. Dữ liệu từ PhimAPI.</p>
+      <p>Made with ❤️ — Học tập & phi lợi nhuận</p>
+    </div>
+  </div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.js"></script>
+<script src="/js/main.js"></script>
+</body>
+</html>
