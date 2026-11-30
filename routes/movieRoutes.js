@@ -27,7 +27,4 @@ router.get('/phim/:slug', movieController.getMovieDetail);
 router.get('/xem/:slug', movieController.watchMovie);
 router.get('/xem/:slug/:episode', movieController.watchMovie);
 
-// API comments
-router.get('/api/comments/:slug',  movieController.getComments);
-
 module.exports = router;
