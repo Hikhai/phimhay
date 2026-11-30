@@ -11,6 +11,14 @@
   <link rel="stylesheet" href="/css/style.css">
 </head>
 <body>
+<%
+  const navCategories = Array.isArray(categories)
+    ? categories
+    : (Array.isArray(categories?.data?.items) ? categories.data.items : (Array.isArray(categories?.items) ? categories.items : []));
+  const navCountries = Array.isArray(countries)
+    ? countries
+    : (Array.isArray(countries?.data?.items) ? countries.data.items : (Array.isArray(countries?.items) ? countries.items : []));
+%>
 
 <nav class="navbar" id="navbar">
   <div class="container nav-inner">
@@ -46,7 +54,7 @@
         </a>
         <div class="nav-dropdown">
           <div class="dropdown-grid">
-            <% (categories || []).slice(0,24).forEach(c => { %>
+            <% navCategories.slice(0,24).forEach(c => { %>
               <a href="/the-loai/<%= c.slug %>" class="dd-link"><%= c.name %></a>
             <% }) %>
           </div>
@@ -60,7 +68,7 @@
         </a>
         <div class="nav-dropdown">
           <div class="dropdown-grid">
-            <% (countries || []).slice(0,24).forEach(c => { %>
+            <% navCountries.slice(0,24).forEach(c => { %>
               <a href="/quoc-gia/<%= c.slug %>" class="dd-link"><%= c.name %></a>
             <% }) %>
           </div>
@@ -111,13 +119,13 @@
   <a href="/danh-sach/hoat-hinh" class="drawer-link"><i class="fa fa-star"></i> Hoạt Hình</a>
   <a href="/danh-sach/tv-shows"  class="drawer-link"><i class="fa fa-satellite-dish"></i> TV Shows</a>
   <div class="drawer-divider">Thể Loại</div>
-  <% (categories || []).slice(0,12).forEach(c => { %>
+  <% navCategories.slice(0,12).forEach(c => { %>
     <a href="/the-loai/<%= c.slug %>" class="drawer-link">
       <i class="fa fa-tag"></i> <%= c.name %>
     </a>
   <% }) %>
   <div class="drawer-divider">Quốc Gia</div>
-  <% (countries || []).slice(0,8).forEach(c => { %>
+  <% navCountries.slice(0,8).forEach(c => { %>
     <a href="/quoc-gia/<%= c.slug %>" class="drawer-link">
       <i class="fa fa-flag"></i> <%= c.name %>
     </a>
