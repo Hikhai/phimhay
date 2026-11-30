@@ -1,4 +1,5 @@
 <%- include('partials/header') %>
+<% const sourceQuery = movie.source === 'vsmov' ? '?source=vsmov' : ''; %>
 
 <main class="detail-page"
       data-movie-slug="<%= movie.slug %>"
@@ -125,17 +126,17 @@
           %>
           <div class="detail-actions">
             <% if(hasVS2) { %>
-              <a href="/xem/<%= movie.slug %>?audio=vietsub" class="btn-watch">
+              <a href="/xem/<%= encodeURIComponent(movie.slug) %><%= sourceQuery %><%= sourceQuery ? '&' : '?' %>audio=vietsub" class="btn-watch">
                 <i class="fa fa-closed-captioning"></i> Vietsub
               </a>
             <% } %>
             <% if(hasLT2) { %>
-              <a href="/xem/<%= movie.slug %>?audio=longteng" class="btn-detail">
+              <a href="/xem/<%= encodeURIComponent(movie.slug) %><%= sourceQuery %><%= sourceQuery ? '&' : '?' %>audio=longteng" class="btn-detail">
                 <i class="fa fa-microphone"></i> Lồng Tiếng
               </a>
             <% } %>
             <% if(!hasVS2 && !hasLT2) { %>
-              <a href="/xem/<%= movie.slug %>" class="btn-watch">
+              <a href="/xem/<%= encodeURIComponent(movie.slug) %><%= sourceQuery %>" class="btn-watch">
                 <i class="fa fa-play"></i> Xem Phim
               </a>
             <% } %>
@@ -180,7 +181,7 @@
           <div class="ep-grid server-panel <%= si===0 ? 'active':'' %>"
                data-server="<%= si %>">
             <% server.episodes.forEach(ep => { %>
-              <a href="/xem/<%= movie.slug %>/<%= ep.slug %>" class="ep-btn">
+              <a href="/xem/<%= encodeURIComponent(movie.slug) %>/<%= encodeURIComponent(ep.slug) %><%= sourceQuery %>" class="ep-btn">
                 <%= ep.name %>
               </a>
             <% }) %>

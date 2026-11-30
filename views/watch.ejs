@@ -1,4 +1,5 @@
 <%- include('partials/header') %>
+<% const sourceQuery = movie.source === 'vsmov' ? '?source=vsmov' : ''; %>
 
 <%
   // Phân loại server theo tên — PHẢI GIỮ LẠI để dùng trong template
@@ -43,7 +44,7 @@
         <div class="player-error">
           <i class="fa fa-exclamation-triangle"></i>
           <p>Không tìm thấy nguồn phim!</p>
-          <a href="/phim/<%= movie.slug %>" class="btn-watch" style="margin-top:16px">
+          <a href="/phim/<%= encodeURIComponent(movie.slug) %><%= sourceQuery %>" class="btn-watch" style="margin-top:16px">
             ← Quay lại
           </a>
         </div>
@@ -54,7 +55,7 @@
     <div class="player-bar">
       <div class="player-bar-inner">
         <div class="pbar-left">
-          <a href="/phim/<%= movie.slug %>" class="back-btn" title="Quay lại">
+          <a href="/phim/<%= encodeURIComponent(movie.slug) %><%= sourceQuery %>" class="back-btn" title="Quay lại">
             <i class="fa fa-arrow-left"></i>
           </a>
           <div class="pbar-title">
@@ -150,7 +151,7 @@
 
                   <div class="ep-grid active">
                     <% server.episodes.forEach((ep, ei) => { %>
-                      <a href="/xem/<%= movie.slug %>/<%= ep.slug %>"
+                      <a href="/xem/<%= encodeURIComponent(movie.slug) %>/<%= encodeURIComponent(ep.slug) %><%= sourceQuery %>"
                          class="ep-btn <%= (si===serverIndex && ei===episodeIndex) ? 'active':'' %>"
                          data-embed="<%= ep.linkEmbed %>"
                          data-name="<%= ep.name %>"
@@ -174,7 +175,7 @@
             <h3><i class="fa fa-info-circle"></i> Thông Tin Phim</h3>
           </div>
           <div class="watch-info">
-            <a href="/phim/<%= movie.slug %>" class="watch-info-poster">
+            <a href="/phim/<%= encodeURIComponent(movie.slug) %><%= sourceQuery %>" class="watch-info-poster">
               <img src="<%= movie.posterUrl || movie.thumbUrl || '/images/no-image.jpg' %>"
                    alt="<%= movie.name %>"
                    onerror="this.src='/images/no-image.jpg'">
@@ -207,7 +208,7 @@
                   <%= movie.content.replace(/<[^>]*>/g,'').substring(0,180) %>...
                 </p>
               <% } %>
-              <a href="/phim/<%= movie.slug %>" class="win-more">
+              <a href="/phim/<%= encodeURIComponent(movie.slug) %><%= sourceQuery %>" class="win-more">
                 Xem chi tiết <i class="fa fa-arrow-right fa-xs"></i>
               </a>
             </div>
@@ -281,39 +282,55 @@ document.querySelectorAll('.ep-btn').forEach(btn => {
 
 /* ── RELATED FILMS ── */
 (async () => {
+  const movieEl = document.querySelector('.watch-page');
+  const slug = movieEl?.dataset.movieSlug || '';
+  const name = movieEl?.dataset.movieName || '';
+  const query = name.split(/\s+/).slice(0, 2).join(' ');
+  const box = document.querySelector('.related-placeholder');
+  if (!box || !query) return;
+
+  const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, char => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  })[char]);
+
   try {
-    const slug  = '<%= movie.slug %>';
-    const nameQ = '<%= encodeURIComponent(movie.name.split(" ").slice(0,2).join(" ")) %>';
-    const res   = await fetch(`/api/search-suggest?q=${nameQ}`);
-    const data  = await res.json();
-    const items = (data.items || []).filter(m => m.slug !== slug).slice(0, 6);
-    const box   = document.querySelector('.related-placeholder');
-    if (!box) return;
+    const res = await fetch(`/api/search-suggest?q=${encodeURIComponent(query)}`);
+    if (!res.ok) throw new Error(`Related search failed: ${res.status}`);
+    const data = await res.json();
+    const items = (Array.isArray(data.items) ? data.items : [])
+      .filter(movie => movie.slug !== slug)
+      .slice(0, 6);
 
     if (!items.length) {
       box.innerHTML = '<p style="text-align:center;padding:20px;color:#555">Không có gợi ý</p>';
       return;
     }
 
-    box.innerHTML = items.map(m => `
-      <a href="/phim/${m.slug}" class="related-item">
-        <div class="related-thumb">
-          <img src="${m.thumbUrl || '/images/no-image.jpg'}"
-               alt="${m.name}"
-               onerror="this.src='/images/no-image.jpg'">
-          <div class="related-overlay"><i class="fa fa-play"></i></div>
-        </div>
-        <div class="related-info">
-          <p class="related-name">${m.name}</p>
-          <p class="related-meta">
-            ${m.year ? m.year : ''}
-            ${m.quality ? '· ' + m.quality : ''}
-          </p>
-        </div>
-      </a>
-    `).join('');
-  } catch(err) {
-    console.log('Related error:', err);
+    box.innerHTML = items.map(movie => {
+      const sourceQuery = movie.source === 'vsmov' ? '?source=vsmov' : '';
+      const thumbUrl = /^https:\/\//i.test(movie.thumbUrl || '')
+        ? escapeHtml(movie.thumbUrl)
+        : '/images/no-image.jpg';
+      return `
+        <a href="/phim/${encodeURIComponent(movie.slug || '')}${sourceQuery}" class="related-item">
+          <div class="related-thumb">
+            <img src="${thumbUrl}" alt="${escapeHtml(movie.name)}" loading="lazy"
+                 onerror="this.src='/images/no-image.jpg'">
+            <div class="related-overlay"><i class="fa fa-play"></i></div>
+          </div>
+          <div class="related-info">
+            <p class="related-name">${escapeHtml(movie.name)}</p>
+            <p class="related-meta">
+              ${escapeHtml(movie.year || '')}
+              ${movie.quality ? '· ' + escapeHtml(movie.quality) : ''}
+            </p>
+          </div>
+        </a>
+      `;
+    }).join('');
+  } catch (err) {
+    box.innerHTML = '<p style="text-align:center;padding:20px;color:#777">Chưa tải được gợi ý</p>';
+    console.warn('Related films could not be loaded:', err.message);
   }
 })();
 </script>

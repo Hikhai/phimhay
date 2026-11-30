@@ -1,3 +1,11 @@
+<%
+  const footerCategories = Array.isArray(categories)
+    ? categories
+    : (Array.isArray(categories?.data?.items) ? categories.data.items : (Array.isArray(categories?.items) ? categories.items : []));
+  const footerCountries = Array.isArray(countries)
+    ? countries
+    : (Array.isArray(countries?.data?.items) ? countries.data.items : (Array.isArray(countries?.items) ? countries.items : []));
+%>
 <footer class="footer">
   <div class="container">
     <div class="footer-grid">
@@ -29,7 +37,7 @@
       <div class="footer-col">
         <h5>Thể Loại</h5>
         <ul>
-          <% categories.slice(0,7).forEach(c => { %>
+          <% footerCategories.slice(0,7).forEach(c => { %>
             <li><a href="/the-loai/<%= c.slug %>"><%= c.name %></a></li>
           <% }) %>
         </ul>
@@ -38,7 +46,7 @@
       <div class="footer-col">
         <h5>Quốc Gia</h5>
         <ul>
-          <% countries.slice(0,7).forEach(c => { %>
+          <% footerCountries.slice(0,7).forEach(c => { %>
             <li><a href="/quoc-gia/<%= c.slug %>"><%= c.name %></a></li>
           <% }) %>
         </ul>
@@ -47,7 +55,7 @@
     </div>
 
     <div class="footer-bar">
-      <p>© 2024 <span>PhimHay</span>. Dữ liệu từ PhimAPI.</p>
+      <p>© 2026 <span>PhimHay</span>. Dữ liệu từ PhimAPI và VSMOV.</p>
       <p>Made with ❤️ — Học tập & phi lợi nhuận</p>
     </div>
   </div>
