@@ -1,5 +1,6 @@
 <div class="card">
-  <a href="/phim/<%= movie.slug %>">
+  <% const sourceQuery = movie.source === 'vsmov' ? '?source=vsmov' : ''; %>
+  <a href="/phim/<%= encodeURIComponent(movie.slug) %><%= sourceQuery %>">
     <div class="card-thumb">
       <img src="<%= movie.thumbUrl || movie.posterUrl || '/images/no-image.jpg' %>"
            alt="<%= movie.name %>"

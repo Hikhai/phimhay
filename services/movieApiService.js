@@ -2,13 +2,16 @@ const axios = require('axios');
 const NodeCache = require('node-cache');
 
 // ===== CONFIG =====
-const BASE_URL = 'https://phimapi.com';
+const BASE_URL = process.env.PHIMAPI_BASE_URL || 'https://phimapi.com';
+const VSMOV_BASE_URL = process.env.VSMOV_API_URL || 'https://vsmov.com/api';
 const IMAGE_BASE_URL = 'https://phimimg.com/';
 const CACHE_DURATION = 30 * 60;        // 30 phút (giây)
 const CACHE_DURATION_LONG = 60 * 60;   // 60 phút
+const REQUEST_TIMEOUT = 7000;
 
 // Khởi tạo cache (thay thế CacheDAO của Java)
 const cache = new NodeCache({ stdTTL: CACHE_DURATION });
+const pendingRequests = new Map();
 
 // ===== HELPER FUNCTIONS =====
 
@@ -25,20 +28,18 @@ const fixImageUrl = (imageUrl) => {
 };
 
 // HTTP Request helper (thay thế makeHttpRequest của Java)
-const makeHttpRequest = async (url) => {
+const makeHttpRequest = async (url, timeout = REQUEST_TIMEOUT) => {
   try {
-    console.log('📡 HTTP Request:', url);
     const response = await axios.get(url, {
-      timeout: 15000,
+      timeout,
       headers: {
         'Accept': 'application/json',
         'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
       }
     });
-    console.log('✅ HTTP Response:', response.status);
     return response.data;
   } catch (err) {
-    console.error('❌ HTTP Request Error:', err.message);
+    console.error(`❌ API request failed (${new URL(url).hostname}):`, err.message);
     return null;
   }
 };
@@ -50,45 +51,137 @@ const normalizeListResponse = (response) => {
   return Array.isArray(items) ? items : [];
 };
 
+const getTotalPages = (response) => {
+  const pages = Number(response?.data?.params?.pagination?.totalPages || response?.pagination?.totalPages || 1);
+  return Number.isFinite(pages) && pages > 0 ? pages : 1;
+};
+
+const withSource = (items, source) => normalizeListResponse(items).map(item => ({ ...item, source }));
+
+const normalizeTitle = (value = '') => String(value)
+  .normalize('NFD')
+  .replace(/[\u0300-\u036f]/g, '')
+  .replace(/đ/gi, 'd')
+  .toLowerCase()
+  .replace(/[^a-z0-9]+/g, ' ')
+  .trim();
+
+const movieDedupeKeys = (movie) => {
+  const keys = [];
+  if (movie.tmdb?.id) keys.push(`tmdb:${movie.tmdb.id}:${movie.tmdb.season ?? ''}`);
+  const year = movie.year || '';
+  const name = normalizeTitle(movie.name);
+  const originName = normalizeTitle(movie.origin_name);
+  if (name) keys.push(`name:${name}:${year}`);
+  if (originName) keys.push(`origin:${originName}:${year}`);
+  return keys;
+};
+
+const mergeProviderItems = (...responses) => {
+  const seen = new Set();
+  const merged = [];
+  for (const { response, source } of responses) {
+    for (const item of withSource(response, source)) {
+      const keys = movieDedupeKeys(item);
+      if (!keys.length || keys.some(key => seen.has(key))) continue;
+      keys.forEach(key => seen.add(key));
+      merged.push(item);
+    }
+  }
+  return merged;
+};
+
+const getCachedJson = async (key, url, timeout = REQUEST_TIMEOUT, ttl = CACHE_DURATION) => {
+  if (cache.has(key)) {
+    const cached = cache.get(key);
+    return cached?.__apiFailure ? null : cached;
+  }
+  if (pendingRequests.has(key)) return pendingRequests.get(key);
+
+  const request = (async () => {
+    const data = await makeHttpRequest(url, timeout);
+    cache.set(key, data || { __apiFailure: true }, data ? ttl : 60);
+    return data;
+  })();
+  pendingRequests.set(key, request);
+  try {
+    return await request;
+  } finally {
+    pendingRequests.delete(key);
+  }
+};
+
+const makeSearchVariants = (keyword) => {
+  const original = String(keyword || '').trim().replace(/\s+/g, ' ');
+  if (!original) return [];
+  const variants = [original];
+  const stopWords = new Set(['nhung', 'cac', 'mot', 'vi', 'phim', 'bo', 'movie', 'film', 'the', 'a', 'an']);
+  const simplified = original.split(' ').filter(word => !stopWords.has(normalizeTitle(word))).join(' ');
+  if (simplified && normalizeTitle(simplified) !== normalizeTitle(original)) variants.push(simplified);
+  const tokens = simplified.split(' ').filter(Boolean);
+  if (tokens.length > 3) variants.push(tokens.slice(-3).join(' '));
+  return [...new Set(variants)].slice(0, 2);
+};
+
+const buildListEnvelope = (primary, secondary, items) => {
+  const pagination = primary?.data?.params?.pagination || {};
+  return {
+    ...(primary || {}),
+    data: {
+      ...(primary?.data || {}),
+      items,
+      params: {
+        ...(primary?.data?.params || {}),
+        pagination: { ...pagination, totalPages: Math.max(getTotalPages(primary), getTotalPages(secondary)) },
+      },
+    },
+  };
+};
+
 // ===== MAIN SERVICE =====
 
-// 🎬 Lấy phim mới cập nhật
+// 🎬 Merge latest titles from KKPhim and VSMOV, keeping the source for playback.
 const getLatestMovies = async (page = 1) => {
   const cacheKey = `latest_movies_page_${page}`;
   const cached = cache.get(cacheKey);
-  if (cached) {
-    console.log('🗃️ Cache hit:', cacheKey);
-    return cached;
+  if (cached) return cached;
+
+  const [primary, vsmovSeries, vsmovMovies] = await Promise.all([
+    getCachedJson(cacheKey + ':phimapi', `${BASE_URL}/danh-sach/phim-moi-cap-nhat?page=${page}`),
+    getCachedJson(`type_phim-bo_page_${page}:vsmov`, `${VSMOV_BASE_URL}/danh-sach/phim-bo?page=${page}&limit=24`),
+    getCachedJson(`type_phim-le_page_${page}:vsmov`, `${VSMOV_BASE_URL}/danh-sach/phim-le?page=${page}&limit=24`),
+  ]);
+
+  const items = mergeProviderItems(
+    { response: primary, source: 'phimapi' },
+    { response: vsmovSeries, source: 'vsmov' },
+    { response: vsmovMovies, source: 'vsmov' },
+  ).sort((a, b) => new Date(b.modified?.time || 0) - new Date(a.modified?.time || 0));
+
+  const result = { ...(primary || {}), items: items.slice(0, 36) };
+  if (primary || vsmovSeries || vsmovMovies) {
+    cache.set(cacheKey, result, primary && vsmovSeries && vsmovMovies ? CACHE_DURATION : 60);
   }
-
-  const url = `${BASE_URL}/danh-sach/phim-moi-cap-nhat?page=${page}`;
-  const data = await makeHttpRequest(url);
-
-  if (data) cache.set(cacheKey, data);
-  return data;
+  return result;
 };
 
-// 🔍 Lấy chi tiết phim theo slug
-const getMovieDetail = async (slug) => {
-  const cacheKey = `movie_detail_${slug}`;
+// 🔍 Movie details and episodes remain tied to the source that returned the card.
+const getMovieDetail = async (slug, source = 'phimapi') => {
+  const provider = source === 'vsmov' ? 'vsmov' : 'phimapi';
+  const cacheKey = `movie_detail_${provider}_${slug}`;
   const cached = cache.get(cacheKey);
-  if (cached) {
-    console.log('🗃️ Cache hit:', cacheKey);
-    return cached;
-  }
+  if (cached) return cached;
 
-  const url = `${BASE_URL}/phim/${slug}`;
-  const data = await makeHttpRequest(url);
-
-  if (data) cache.set(cacheKey, data, CACHE_DURATION * 2); // cache lâu hơn
-  return data;
+  const safeSlug = encodeURIComponent(slug);
+  const url = provider === 'vsmov'
+    ? `${VSMOV_BASE_URL}/phim/${safeSlug}`
+    : `${BASE_URL}/phim/${safeSlug}`;
+  return getCachedJson(cacheKey, url, REQUEST_TIMEOUT, CACHE_DURATION * 2);
 };
 
 // 🔍 Lấy chi tiết phim đã parse sẵn (thay thế getMovieDetailParsed của Java)
-const getMovieDetailParsed = async (slug) => {
-  console.log('getMovieDetailParsed - slug:', slug);
-
-  const response = await getMovieDetail(slug);
+const getMovieDetailParsed = async (slug, source = 'phimapi') => {
+  const response = await getMovieDetail(slug, source);
   if (!response) {
     console.log('getMovieDetailParsed - response is NULL');
     return null;
@@ -132,7 +225,7 @@ const getMovieDetailParsed = async (slug) => {
 
     // Categories
     categories: Array.isArray(movieJson.category)
-      ? movieJson.category.map(cat => ({
+      ? movieJson.category.filter(Boolean).map(cat => ({
           id:   cat.id   || null,
           name: cat.name || null,
           slug: cat.slug || null
@@ -141,10 +234,10 @@ const getMovieDetailParsed = async (slug) => {
 
     // Countries
     countries: Array.isArray(movieJson.country)
-      ? movieJson.country.map(c => ({
-          id:   c.id   || null,
-          name: c.name || null,
-          slug: c.slug || null
+      ? movieJson.country.filter(Boolean).map(country => ({
+          id:   country.id   || null,
+          name: country.name || null,
+          slug: country.slug || null
         }))
       : [],
 
@@ -157,15 +250,16 @@ const getMovieDetailParsed = async (slug) => {
     directors: Array.isArray(movieJson.director)
       ? movieJson.director.filter(d => d !== null)
       : [],
+    source: source === 'vsmov' ? 'vsmov' : 'phimapi',
   };
 
   // Episodes
   const rawEpisodes = episodesJson || movieJson.episodes || [];
   movie.episodes = Array.isArray(rawEpisodes)
-    ? rawEpisodes.map(server => ({
+    ? rawEpisodes.filter(Boolean).map(server => ({
         serverName: server.server_name || null,
         episodes: Array.isArray(server.server_data)
-          ? server.server_data.map(ep => ({
+          ? server.server_data.filter(Boolean).map(ep => ({
               name:      ep.name       || null,
               slug:      ep.slug       || null,
               filename:  ep.filename   || null,
@@ -176,61 +270,102 @@ const getMovieDetailParsed = async (slug) => {
       }))
     : [];
 
-  console.log('getMovieDetailParsed - episodes count:', movie.episodes.length);
   return movie;
 };
 
-// 🔎 Tìm kiếm phim
+// 🔎 Search both providers; retry with a concise phrase when the exact phrase has no hits.
 const searchMovies = async (keyword, page = 1) => {
-  const encodedKeyword = encodeURIComponent(keyword);
-  const cacheKey = `search_${encodedKeyword}_page_${page}`;
+  const query = String(keyword || '').trim().replace(/\s+/g, ' ').slice(0, 100);
+  if (!query) return { data: { items: [], params: { pagination: { totalPages: 1 } } } };
+
+  const cacheKey = `search_${encodeURIComponent(query.toLowerCase())}_page_${page}`;
   const cached = cache.get(cacheKey);
   if (cached) return cached;
 
-  const url = `${BASE_URL}/v1/api/tim-kiem?keyword=${encodedKeyword}&page=${page}`;
-  const data = await makeHttpRequest(url);
+  let hadProviderFailure = false;
+  for (const searchTerm of makeSearchVariants(query)) {
+    const encoded = encodeURIComponent(searchTerm);
+    const [primary, secondary] = await Promise.all([
+      getCachedJson(`search:phimapi:${encoded}:${page}`, `${BASE_URL}/v1/api/tim-kiem?keyword=${encoded}&page=${page}`, 5000),
+      getCachedJson(`search:vsmov:${encoded}:${page}`, `${VSMOV_BASE_URL}/tim-kiem?keyword=${encoded}&page=${page}&limit=24`, 5000),
+    ]);
+    if (!primary || !secondary) hadProviderFailure = true;
+    const items = mergeProviderItems(
+      { response: primary, source: 'phimapi' },
+      { response: secondary, source: 'vsmov' },
+    );
 
-  if (data) cache.set(cacheKey, data);
-  return data;
+    if (items.length) {
+      const result = buildListEnvelope(primary, secondary, items);
+      result.matchedQuery = searchTerm;
+      cache.set(cacheKey, result, primary && secondary ? CACHE_DURATION : 60);
+      return result;
+    }
+  }
+
+  const emptyResult = { data: { items: [], params: { pagination: { totalPages: 1 } } }, matchedQuery: query };
+  cache.set(cacheKey, emptyResult, hadProviderFailure ? 60 : 300);
+  return emptyResult;
 };
 
-// 📂 Lấy phim theo loại (phim-le, phim-bo, hoat-hinh, tv-shows)
 const getMoviesByType = async (type, page = 1) => {
+  const allowedTypes = new Set(['phim-bo', 'phim-le', 'hoat-hinh', 'tv-shows']);
+  if (!allowedTypes.has(type)) return buildListEnvelope(null, null, []);
+
   const cacheKey = `type_${type}_page_${page}`;
   const cached = cache.get(cacheKey);
   if (cached) return cached;
 
-  const url = `${BASE_URL}/v1/api/danh-sach/${type}?page=${page}`;
-  const data = await makeHttpRequest(url);
-
-  if (data) cache.set(cacheKey, data);
-  return data;
+  const primaryUrl = `${BASE_URL}/v1/api/danh-sach/${encodeURIComponent(type)}?page=${page}`;
+  const secondaryUrl = `${VSMOV_BASE_URL}/danh-sach/${encodeURIComponent(type)}?page=${page}&limit=24`;
+  const [primary, secondary] = await Promise.all([
+    getCachedJson(`${cacheKey}:phimapi`, primaryUrl),
+    ['phim-bo', 'phim-le'].includes(type)
+      ? getCachedJson(`${cacheKey}:vsmov`, secondaryUrl)
+      : Promise.resolve(null),
+  ]);
+  const result = buildListEnvelope(primary, secondary, mergeProviderItems(
+    { response: primary, source: 'phimapi' },
+    { response: secondary, source: 'vsmov' },
+  ));
+  if (primary || secondary) cache.set(cacheKey, result, primary && secondary ? CACHE_DURATION : 60);
+  return result;
 };
 
-// 🎭 Lấy phim theo thể loại
 const getMoviesByCategory = async (category, page = 1) => {
   const cacheKey = `category_${category}_page_${page}`;
   const cached = cache.get(cacheKey);
   if (cached) return cached;
 
-  const url = `${BASE_URL}/v1/api/the-loai/${category}?page=${page}`;
-  const data = await makeHttpRequest(url);
-
-  if (data) cache.set(cacheKey, data);
-  return data;
+  const safeSlug = encodeURIComponent(category);
+  const [primary, secondary] = await Promise.all([
+    getCachedJson(`${cacheKey}:phimapi`, `${BASE_URL}/v1/api/the-loai/${safeSlug}?page=${page}`),
+    getCachedJson(`${cacheKey}:vsmov`, `${VSMOV_BASE_URL}/the-loai/${safeSlug}?page=${page}&limit=24`),
+  ]);
+  const result = buildListEnvelope(primary, secondary, mergeProviderItems(
+    { response: primary, source: 'phimapi' },
+    { response: secondary, source: 'vsmov' },
+  ));
+  if (primary || secondary) cache.set(cacheKey, result, primary && secondary ? CACHE_DURATION : 60);
+  return result;
 };
 
-// 🌍 Lấy phim theo quốc gia
 const getMoviesByCountry = async (country, page = 1) => {
   const cacheKey = `country_${country}_page_${page}`;
   const cached = cache.get(cacheKey);
   if (cached) return cached;
 
-  const url = `${BASE_URL}/v1/api/quoc-gia/${country}?page=${page}`;
-  const data = await makeHttpRequest(url);
-
-  if (data) cache.set(cacheKey, data);
-  return data;
+  const safeSlug = encodeURIComponent(country);
+  const [primary, secondary] = await Promise.all([
+    getCachedJson(`${cacheKey}:phimapi`, `${BASE_URL}/v1/api/quoc-gia/${safeSlug}?page=${page}`),
+    getCachedJson(`${cacheKey}:vsmov`, `${VSMOV_BASE_URL}/quoc-gia/${safeSlug}?page=${page}&limit=24`),
+  ]);
+  const result = buildListEnvelope(primary, secondary, mergeProviderItems(
+    { response: primary, source: 'phimapi' },
+    { response: secondary, source: 'vsmov' },
+  ));
+  if (primary || secondary) cache.set(cacheKey, result, primary && secondary ? CACHE_DURATION : 60);
+  return result;
 };
 
 // 🎭 Lấy danh sách thể loại
@@ -239,7 +374,7 @@ const getCategoryList = async () => {
   const cached = cache.get(cacheKey);
   if (cached) return normalizeListResponse(cached);
 
-  const data = await makeHttpRequest(`${BASE_URL}/the-loai`);
+  const data = await getCachedJson(`${cacheKey}:raw`, `${BASE_URL}/the-loai`, REQUEST_TIMEOUT, CACHE_DURATION_LONG);
   const categories = normalizeListResponse(data);
 
   if (data) cache.set(cacheKey, categories, CACHE_DURATION_LONG);
@@ -252,7 +387,7 @@ const getCountryList = async () => {
   const cached = cache.get(cacheKey);
   if (cached) return normalizeListResponse(cached);
 
-  const data = await makeHttpRequest(`${BASE_URL}/quoc-gia`);
+  const data = await getCachedJson(`${cacheKey}:raw`, `${BASE_URL}/quoc-gia`, REQUEST_TIMEOUT, CACHE_DURATION_LONG);
   const countries = normalizeListResponse(data);
 
   if (data) cache.set(cacheKey, countries, CACHE_DURATION_LONG);
@@ -262,7 +397,7 @@ const getCountryList = async () => {
 // 📋 Parse danh sách phim từ items array
 const parseMovieList = (items) => {
   if (!Array.isArray(items)) return [];
-  return items.map(obj => ({
+  return items.filter(obj => obj && typeof obj === 'object').map(obj => ({
     id:             obj._id          || null,
     name:           obj.name         || null,
     slug:           obj.slug         || null,
@@ -274,6 +409,7 @@ const parseMovieList = (items) => {
     episodeCurrent: obj.episode_current || null,
     quality:        obj.quality      || null,
     lang:           obj.lang         || null,
+    source:         obj.source === 'vsmov' ? 'vsmov' : 'phimapi',
   }));
 };
 

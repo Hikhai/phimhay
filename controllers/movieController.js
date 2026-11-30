@@ -1,5 +1,12 @@
 const movieApi = require('../services/movieApiService');
 
+const parsePage = (value) => {
+  const page = Number.parseInt(value, 10);
+  return Number.isFinite(page) && page > 0 ? Math.min(page, 500) : 1;
+};
+
+const parseSource = (value) => value === 'vsmov' ? 'vsmov' : 'phimapi';
+
 // ===== TRANG CHỦ =====
 exports.getHome = async (req, res) => {
   try {
@@ -33,8 +40,8 @@ exports.getHome = async (req, res) => {
 // ===== TÌM KIẾM =====
 exports.searchMovies = async (req, res) => {
   try {
-    const keyword = req.query.q || '';
-    const page    = parseInt(req.query.page) || 1;
+    const keyword = String(req.query.q || '').trim().slice(0, 100);
+    const page    = parsePage(req.query.page);
     if (!keyword) return res.redirect('/');
 
     const [searchData, categories, countries] = await Promise.all([
@@ -43,13 +50,15 @@ exports.searchMovies = async (req, res) => {
       movieApi.getCountryList(),
     ]);
 
-    const movies     = movieApi.parseMovieList(searchData?.data?.items || []);
-    const totalPages = searchData?.data?.params?.pagination?.totalPages || 1;
+    const movies       = movieApi.parseMovieList(searchData?.data?.items || []);
+    const totalPages   = Math.max(1, Number(searchData?.data?.params?.pagination?.totalPages) || 1);
+    const matchedQuery = searchData?.matchedQuery || keyword;
 
     res.render('search', {
       title:       `Tìm kiếm: ${keyword} - PhimHay`,
       movies,
       keyword,
+      matchedQuery,
       page,
       totalPages,
       categories:  categories || [],
@@ -65,7 +74,7 @@ exports.searchMovies = async (req, res) => {
 // ===== LIVE SEARCH SUGGEST (API) =====
 exports.searchSuggest = async (req, res) => {
   try {
-    const keyword = req.query.q || '';
+    const keyword = String(req.query.q || '').trim().slice(0, 100);
     if (!keyword || keyword.length < 2) return res.json({ items: [] });
 
     const data = await movieApi.searchMovies(keyword, 1);
@@ -80,6 +89,7 @@ exports.searchSuggest = async (req, res) => {
       year:       m.year        || '',
       quality:    m.quality     || '',
       type:       m.type        || '',
+      source:     m.source === 'vsmov' ? 'vsmov' : 'phimapi',
     }));
 
     res.json({ items });
@@ -92,7 +102,7 @@ exports.searchSuggest = async (req, res) => {
 exports.getMoviesByType = async (req, res) => {
   try {
     const type = req.params.type;
-    const page = parseInt(req.query.page) || 1;
+    const page = parsePage(req.query.page);
 
     const typeNames = {
       'phim-bo':   'Phim Bộ',
@@ -133,7 +143,7 @@ exports.getMoviesByType = async (req, res) => {
 exports.getMoviesByCategory = async (req, res) => {
   try {
     const slug = req.params.slug;
-    const page = parseInt(req.query.page) || 1;
+    const page = parsePage(req.query.page);
 
     const [data, categories, countries] = await Promise.all([
       movieApi.getMoviesByCategory(slug, page),
@@ -167,7 +177,7 @@ exports.getMoviesByCategory = async (req, res) => {
 exports.getMoviesByCountry = async (req, res) => {
   try {
     const slug = req.params.slug;
-    const page = parseInt(req.query.page) || 1;
+    const page = parsePage(req.query.page);
 
     const [data, categories, countries] = await Promise.all([
       movieApi.getMoviesByCountry(slug, page),
@@ -201,9 +211,10 @@ exports.getMoviesByCountry = async (req, res) => {
 exports.getMovieDetail = async (req, res) => {
   try {
     const slug = req.params.slug;
+    const source = parseSource(req.query.source);
 
     const [movie, categories, countries] = await Promise.all([
-      movieApi.getMovieDetailParsed(slug),
+      movieApi.getMovieDetailParsed(slug, source),
       movieApi.getCategoryList(),
       movieApi.getCountryList(),
     ]);
@@ -227,12 +238,13 @@ exports.getMovieDetail = async (req, res) => {
 exports.watchMovie = async (req, res) => {
   try {
     const { slug, episode } = req.params;
+    const source = parseSource(req.query.source);
 
     // Đọc audio preference từ query (?audio=vietsub hoặc ?audio=longteng)
     const audioPrefer = req.query.audio || 'vietsub';
 
     const [movie, categories, countries] = await Promise.all([
-      movieApi.getMovieDetailParsed(slug),
+      movieApi.getMovieDetailParsed(slug, source),
       movieApi.getCategoryList(),
       movieApi.getCountryList(),
     ]);

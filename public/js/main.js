@@ -1,5 +1,9 @@
 document.addEventListener('DOMContentLoaded', () => {
 
+  const escapeHtml = (value = '') => String(value).replace(/[&<>"']/g, char => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  })[char]);
+
   /* ===== NAVBAR SOLID KHI SCROLL ===== */
   const nav  = document.getElementById('navbar');
   const tick = () => nav?.classList.toggle('solid', window.scrollY > 50);
@@ -16,6 +20,7 @@ document.addEventListener('DOMContentLoaded', () => {
   let isOpen    = false;
   let debouncer = null;
   let lastQuery = '';
+  let suggestionSequence = 0;
 
   const openSearch = () => {
     isOpen = true;
@@ -64,9 +69,6 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
-  // Đang ở trang search → tự mở
-  if (typeof keyword !== 'undefined' && keyword) openSearch();
-
   /* ── Live Suggest ── */
   const showSuggest = (html) => {
     if (!suggest) return;
@@ -82,56 +84,63 @@ document.addEventListener('DOMContentLoaded', () => {
   const fetchSuggest = async (q) => {
     if (q === lastQuery) return;
     lastQuery = q;
+    const requestId = ++suggestionSequence;
 
-    // Hiện loading trước
     showSuggest(`<div class="suggest-loading"><i class="fa fa-spinner fa-spin"></i> Đang tìm...</div>`);
 
     try {
-      const res  = await fetch(`/api/search-suggest?q=${encodeURIComponent(q)}`);
+      const res = await fetch(`/api/search-suggest?q=${encodeURIComponent(q)}`);
+      if (!res.ok) throw new Error(`Search suggestions failed: ${res.status}`);
       const data = await res.json();
-      const items = data.items || [];
+      if (requestId !== suggestionSequence || q !== searchInp?.value?.trim()) return;
+      const items = Array.isArray(data.items) ? data.items : [];
 
-      if (items.length === 0) {
+      if (!items.length) {
         showSuggest(`<div class="suggest-empty">Không tìm thấy kết quả nào 😢</div>`);
         return;
       }
 
       const html = `
         <div class="suggest-header">Kết quả gợi ý</div>
-        ${items.map(m => `
-          <a href="/phim/${m.slug}" class="suggest-item" onclick="window.hideSuggestGlobal()">
-            <div class="suggest-thumb">
-              <img src="${m.thumbUrl || '/images/no-image.jpg'}"
-                   alt="${m.name}"
-                   onerror="this.src='/images/no-image.jpg'">
-            </div>
-            <div class="suggest-body">
-              <p class="suggest-name">${m.name}</p>
-              ${m.originName ? `<p class="suggest-origin">${m.originName}</p>` : ''}
-              <div class="suggest-tags">
-                ${m.quality ? `<span class="suggest-tag red">${m.quality}</span>` : ''}
-                ${m.year    ? `<span class="suggest-tag yellow">${m.year}</span>` : ''}
+        ${items.map(m => {
+          const slug = encodeURIComponent(m.slug || '');
+          const sourceQuery = m.source === 'vsmov' ? '?source=vsmov' : '';
+          const image = escapeHtml(m.thumbUrl || '/images/no-image.jpg');
+          return `
+            <a href="/phim/${slug}${sourceQuery}" class="suggest-item">
+              <div class="suggest-thumb">
+                <img src="${image}" alt="${escapeHtml(m.name)}" loading="lazy"
+                     onerror="this.src='/images/no-image.jpg'">
               </div>
-            </div>
-          </a>
-        `).join('')}
+              <div class="suggest-body">
+                <p class="suggest-name">${escapeHtml(m.name)}</p>
+                ${m.originName ? `<p class="suggest-origin">${escapeHtml(m.originName)}</p>` : ''}
+                <div class="suggest-tags">
+                  ${m.quality ? `<span class="suggest-tag red">${escapeHtml(m.quality)}</span>` : ''}
+                  ${m.year ? `<span class="suggest-tag yellow">${escapeHtml(m.year)}</span>` : ''}
+                </div>
+              </div>
+            </a>
+          `;
+        }).join('')}
         <div class="suggest-footer">
           <a href="/tim-kiem?q=${encodeURIComponent(q)}">
-            Xem tất cả kết quả cho "<strong>${q}</strong>" →
+            Xem tất cả kết quả cho "<strong>${escapeHtml(q)}</strong>" →
           </a>
         </div>
       `;
-
       showSuggest(html);
-
     } catch (err) {
-      console.error('Search suggest error:', err);
-      hideSuggest();
+      if (requestId === suggestionSequence) {
+        console.error('Search suggest error:', err);
+        showSuggest(`<div class="suggest-empty">Tạm thời không tải được gợi ý.</div>`);
+      }
     }
   };
 
   // Global để dùng trong onclick
   window.hideSuggestGlobal = hideSuggest;
+  if (searchInp?.value?.trim()) openSearch();
 
   // Debounce input
   searchInp?.addEventListener('input', () => {
@@ -140,6 +149,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (q.length < 2) {
       hideSuggest();
       lastQuery = '';
+      suggestionSequence++;
       return;
     }
     debouncer = setTimeout(() => fetchSuggest(q), 350);
