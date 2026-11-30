@@ -144,17 +144,7 @@
                 <i class="fab fa-youtube"></i> Trailer
               </a>
             <% } %>
-            <% if(locals.user) { %>
-              <button class="btn-detail" id="btnFavorite"
-                      data-slug="<%= movie.slug %>"
-                      data-name="<%= movie.name %>"
-                      data-thumb="<%= movie.thumbUrl || movie.posterUrl %>"
-                      data-year="<%= movie.year %>"
-                      data-quality="<%= movie.quality %>">
-                <i class="fa fa-heart"></i>
-                <span class="fav-text">Yêu Thích</span>
-              </button>
-            <% } %>
+
           </div>
 
         </div>
@@ -199,37 +189,12 @@
       </div>
     <% } %>
 
-    <!-- COMMENT -->
+    <!-- Bình luận cần tài khoản/lưu trữ; tắt khi chạy không database -->
     <div class="comment-section reveal">
       <div class="comment-head">
         <h3><i class="fa fa-comments"></i> Bình Luận</h3>
-        <span class="comment-count" id="commentCount">0</span>
       </div>
-
-      <% if(locals.user) { %>
-        <div class="comment-form-wrap">
-          <div class="comment-form">
-            <div class="comment-form-avatar">
-              <%= user.username.charAt(0).toUpperCase() %>
-            </div>
-            <div class="comment-input-wrap">
-              <textarea class="comment-input" id="commentInput"
-                        placeholder="Viết bình luận..."></textarea>
-              <button class="comment-submit" id="btnSubmitComment">
-                <i class="fa fa-paper-plane"></i> Gửi
-              </button>
-            </div>
-          </div>
-        </div>
-      <% } else { %>
-        <p class="comment-login-prompt">
-          <a href="/auth/login">Đăng nhập</a> để bình luận nhé!
-        </p>
-      <% } %>
-
-      <div class="comment-list" id="commentList">
-        <div class="comment-empty">Đang tải bình luận...</div>
-      </div>
+      <p class="comment-login-prompt">Bình luận đang tạm tắt. Bạn vẫn có thể xem phim mà không cần đăng nhập.</p>
     </div>
 
   </div>

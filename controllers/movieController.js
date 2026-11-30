@@ -321,21 +321,3 @@ exports.watchMovie = async (req, res) => {
     res.status(500).render('error', { message: 'Lỗi server!' });
   }
 };
-
-const Comment = require('../models/Comment');
-
-// ===== GET COMMENTS =====
-exports.getComments = async (req, res) => {
-  try {
-    const { slug } = req.params;
-    const comments = await Comment
-      .find({ movieSlug: slug })
-      .populate('user', 'username avatar')
-      .sort({ createdAt: -1 })
-      .limit(50);
-
-    res.json({ success: true, comments });
-  } catch (err) {
-    res.json({ success: false, comments: [] });
-  }
-};

@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.css">
   <link rel="stylesheet" href="/css/style.css">
 </head>
-<body data-user-id="<%= locals.user ? user.id : '' %>">
+<body>
 
 <nav class="navbar" id="navbar">
   <div class="container nav-inner">
@@ -46,7 +46,7 @@
         </a>
         <div class="nav-dropdown">
           <div class="dropdown-grid">
-            <% categories.slice(0,24).forEach(c => { %>
+            <% (categories || []).slice(0,24).forEach(c => { %>
               <a href="/the-loai/<%= c.slug %>" class="dd-link"><%= c.name %></a>
             <% }) %>
           </div>
@@ -60,7 +60,7 @@
         </a>
         <div class="nav-dropdown">
           <div class="dropdown-grid">
-            <% countries.slice(0,24).forEach(c => { %>
+            <% (countries || []).slice(0,24).forEach(c => { %>
               <a href="/quoc-gia/<%= c.slug %>" class="dd-link"><%= c.name %></a>
             <% }) %>
           </div>
@@ -70,34 +70,7 @@
 
     <!-- Right -->
     <div class="nav-right">
-        <!-- User Menu -->
-        <% if(locals.user) { %>
-          <div class="user-menu nav-item">
-            <button class="user-btn nav-link">
-              <% if(user.avatar) { %>
-                <img src="<%= user.avatar %>" class="user-avatar" alt="<%= user.username %>">
-              <% } else { %>
-                <div class="user-avatar-text">
-                  <%= user.username.charAt(0).toUpperCase() %>
-                </div>
-              <% } %>
-              <span class="user-name-text"><%= user.username %></span>
-              <i class="fa fa-chevron-down fa-xs"></i>
-            </button>
-            <div class="nav-dropdown user-dropdown">
-              <a href="/user/profile"   class="dd-link"><i class="fa fa-user"></i> Trang Cá Nhân</a>
-              <a href="/user/favorites" class="dd-link"><i class="fa fa-heart"></i> Phim Yêu Thích</a>
-              <a href="/user/history"   class="dd-link"><i class="fa fa-history"></i> Lịch Sử Xem</a>
-              <div style="border-top:1px solid rgba(255,255,255,.06);margin:6px 0"></div>
-              <a href="/auth/logout"    class="dd-link" style="color:#e63946">
-                <i class="fa fa-sign-out-alt"></i> Đăng Xuất
-              </a>
-            </div>
-          </div>
-        <% } else { %>
-          <a href="/auth/login"    class="nav-auth-btn login-btn">Đăng Nhập</a>
-          <a href="/auth/register" class="nav-auth-btn register-btn">Đăng Ký</a>
-        <% } %>
+      <span class="nav-auth-btn login-btn">Xem phim tự do</span>
       <!-- Search inline với live suggest -->
       <div class="nav-search" id="navSearch">
         <div class="nav-search-inner">
@@ -138,13 +111,13 @@
   <a href="/danh-sach/hoat-hinh" class="drawer-link"><i class="fa fa-star"></i> Hoạt Hình</a>
   <a href="/danh-sach/tv-shows"  class="drawer-link"><i class="fa fa-satellite-dish"></i> TV Shows</a>
   <div class="drawer-divider">Thể Loại</div>
-  <% categories.slice(0,12).forEach(c => { %>
+  <% (categories || []).slice(0,12).forEach(c => { %>
     <a href="/the-loai/<%= c.slug %>" class="drawer-link">
       <i class="fa fa-tag"></i> <%= c.name %>
     </a>
   <% }) %>
   <div class="drawer-divider">Quốc Gia</div>
-  <% countries.slice(0,8).forEach(c => { %>
+  <% (countries || []).slice(0,8).forEach(c => { %>
     <a href="/quoc-gia/<%= c.slug %>" class="drawer-link">
       <i class="fa fa-flag"></i> <%= c.name %>
     </a>
