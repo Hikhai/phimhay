@@ -43,6 +43,13 @@ const makeHttpRequest = async (url) => {
   }
 };
 
+// PhimAPI can return lists directly or wrapped in { data: { items } }.
+const normalizeListResponse = (response) => {
+  if (Array.isArray(response)) return response;
+  const items = response?.data?.items || response?.items;
+  return Array.isArray(items) ? items : [];
+};
+
 // ===== MAIN SERVICE =====
 
 // 🎬 Lấy phim mới cập nhật
@@ -230,24 +237,26 @@ const getMoviesByCountry = async (country, page = 1) => {
 const getCategoryList = async () => {
   const cacheKey = 'all_categories';
   const cached = cache.get(cacheKey);
-  if (cached) return cached;
+  if (cached) return normalizeListResponse(cached);
 
   const data = await makeHttpRequest(`${BASE_URL}/the-loai`);
+  const categories = normalizeListResponse(data);
 
-  if (data) cache.set(cacheKey, data, CACHE_DURATION_LONG);
-  return data;
+  if (data) cache.set(cacheKey, categories, CACHE_DURATION_LONG);
+  return categories;
 };
 
 // 🌍 Lấy danh sách quốc gia
 const getCountryList = async () => {
   const cacheKey = 'all_countries';
   const cached = cache.get(cacheKey);
-  if (cached) return cached;
+  if (cached) return normalizeListResponse(cached);
 
   const data = await makeHttpRequest(`${BASE_URL}/quoc-gia`);
+  const countries = normalizeListResponse(data);
 
-  if (data) cache.set(cacheKey, data, CACHE_DURATION_LONG);
-  return data;
+  if (data) cache.set(cacheKey, countries, CACHE_DURATION_LONG);
+  return countries;
 };
 
 // 📋 Parse danh sách phim từ items array
