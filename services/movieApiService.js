@@ -17,7 +17,7 @@ const pendingRequests = new Map();
 
 // Fix image URL (y hệt Java)
 const fixImageUrl = (imageUrl) => {
-  if (!imageUrl || imageUrl === '') return null;
+  if (typeof imageUrl !== 'string' || imageUrl === '') return null;
   if (imageUrl.startsWith('http://') || imageUrl.startsWith('https://')) return imageUrl;
   if (imageUrl.startsWith('//')) return 'https:' + imageUrl;
   if (imageUrl.startsWith('upload/') || imageUrl.startsWith('/upload/')) {

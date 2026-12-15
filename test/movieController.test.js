@@ -45,10 +45,11 @@ test('search controller renders broadened results and provider source', async ()
 });
 
 test('home errors render a complete safe error page instead of throwing another view error', async () => {
-  movieApi.getLatestMovies = async () => { throw new Error('upstream failure'); };
+  movieApi.getLatestMovies = async () => ({ items: [] });
   movieApi.getMoviesByType = async () => ({ data: { items: [] } });
   movieApi.getCategoryList = async () => [];
   movieApi.getCountryList = async () => [];
+  movieApi.parseMovieList = () => { throw new Error('malformed movie payload'); };
   const oldError = console.error;
   console.error = () => {};
 
@@ -68,4 +69,27 @@ test('home errors render a complete safe error page instead of throwing another 
   assert.equal(res.locals.title, 'Lỗi - PhimHay');
   assert.ok(Array.isArray(res.locals.categories));
   assert.ok(Array.isArray(res.locals.countries));
+});
+
+test('homepage still renders available catalog when another upstream request rejects', async () => {
+  movieApi.getLatestMovies = async () => { throw new Error('latest provider unavailable'); };
+  movieApi.getMoviesByType = async (type) => {
+    if (type === 'phim-le') throw new Error('single-film provider unavailable');
+    return { data: { items: [{ name: 'Available Movie', slug: 'available-movie' }] } };
+  };
+  movieApi.getCategoryList = async () => { throw new Error('taxonomy provider unavailable'); };
+  movieApi.getCountryList = async () => [];
+  const oldError = console.error;
+  console.error = () => {};
+
+  const res = { render(view, locals) { this.view = view; this.locals = locals; } };
+  try {
+    await movieController.getHome({ query: {} }, res);
+  } finally {
+    console.error = oldError;
+  }
+
+  assert.equal(res.view, 'index');
+  assert.equal(res.locals.phimBo[0].name, 'Available Movie');
+  assert.equal(res.locals.dataWarning, false);
 });
