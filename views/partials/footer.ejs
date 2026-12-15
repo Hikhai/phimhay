@@ -1,10 +1,12 @@
 <%
-  const footerCategories = Array.isArray(categories)
-    ? categories
-    : (Array.isArray(categories?.data?.items) ? categories.data.items : (Array.isArray(categories?.items) ? categories.items : []));
-  const footerCountries = Array.isArray(countries)
-    ? countries
-    : (Array.isArray(countries?.data?.items) ? countries.data.items : (Array.isArray(countries?.items) ? countries.items : []));
+  const footerCategoryInput = typeof categories !== 'undefined' ? categories : [];
+  const footerCountryInput = typeof countries !== 'undefined' ? countries : [];
+  const footerCategories = Array.isArray(footerCategoryInput)
+    ? footerCategoryInput
+    : (Array.isArray(footerCategoryInput?.data?.items) ? footerCategoryInput.data.items : (Array.isArray(footerCategoryInput?.items) ? footerCategoryInput.items : []));
+  const footerCountries = Array.isArray(footerCountryInput)
+    ? footerCountryInput
+    : (Array.isArray(footerCountryInput?.data?.items) ? footerCountryInput.data.items : (Array.isArray(footerCountryInput?.items) ? footerCountryInput.items : []));
 %>
 <footer class="footer">
   <div class="container">

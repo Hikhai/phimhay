@@ -1,4 +1,11 @@
-<%- include('partials/header') %>
+<%- include('partials/header', {
+  title: typeof title !== 'undefined' ? title : '404 - PhimHay',
+  categories: typeof categories !== 'undefined' ? categories : [],
+  countries: typeof countries !== 'undefined' ? countries : [],
+  currentPage: typeof currentPage !== 'undefined' ? currentPage : '404',
+  user: typeof user !== 'undefined' ? user : null,
+  keyword: typeof keyword !== 'undefined' ? keyword : ''
+}) %>
 <div class="error-page">
   <div class="error-code">404</div>
   <p class="error-msg">Trang bạn tìm không tồn tại!</p>

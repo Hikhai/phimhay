@@ -18,6 +18,10 @@ app.use(express.static(path.join(__dirname, 'public')));
 // nên website không cần session hay kết nối cơ sở dữ liệu.
 app.use((req, res, next) => {
   res.locals.user = null;
+  res.locals.title = 'PhimHay';
+  res.locals.categories = [];
+  res.locals.countries = [];
+  res.locals.currentPage = '';
   next();
 });
 
@@ -29,6 +33,20 @@ app.use((req, res) => {
     categories: [],
     countries: [],
     currentPage: '404',
+  });
+});
+
+// Catch template/route errors and render a complete fallback instead of exposing
+// Express's stack trace or failing again because view locals are missing.
+app.use((err, req, res, next) => {
+  if (res.headersSent) return next(err);
+  console.error('❌ Unhandled request error:', err.stack || err.message || err);
+  res.status(500).render('error', {
+    title: 'Lỗi - PhimHay',
+    message: 'Trang đang gặp sự cố tạm thời. Vui lòng thử lại sau.',
+    categories: [],
+    countries: [],
+    currentPage: 'error',
   });
 });
 

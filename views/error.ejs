@@ -1,7 +1,14 @@
-<%- include('partials/header') %>
+<%- include('partials/header', {
+  title: typeof title !== 'undefined' ? title : 'Lỗi - PhimHay',
+  categories: typeof categories !== 'undefined' ? categories : [],
+  countries: typeof countries !== 'undefined' ? countries : [],
+  currentPage: typeof currentPage !== 'undefined' ? currentPage : 'error',
+  user: typeof user !== 'undefined' ? user : null,
+  keyword: typeof keyword !== 'undefined' ? keyword : ''
+}) %>
 <div class="error-page">
   <div class="error-code">⚠️</div>
-  <p class="error-msg"><%= message || 'Có lỗi xảy ra!' %></p>
+  <p class="error-msg"><%= typeof message !== 'undefined' && message ? message : 'Có lỗi xảy ra!' %></p>
   <a href="/" class="error-back"><i class="fa fa-home"></i> Về Trang Chủ</a>
 </div>
 <%- include('partials/footer') %>

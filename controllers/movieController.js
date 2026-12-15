@@ -7,6 +7,17 @@ const parsePage = (value) => {
 
 const parseSource = (value) => value === 'vsmov' ? 'vsmov' : 'phimapi';
 
+const renderServerError = (res, label, err) => {
+  console.error(`❌ ${label}:`, err?.stack || err?.message || err);
+  return res.status(500).render('error', {
+    title: 'Lỗi - PhimHay',
+    message: 'Dữ liệu phim đang tạm thời không tải được. Vui lòng thử lại sau.',
+    categories: [],
+    countries: [],
+    currentPage: 'error',
+  });
+};
+
 // ===== TRANG CHỦ =====
 exports.getHome = async (req, res) => {
   try {
@@ -18,22 +29,23 @@ exports.getHome = async (req, res) => {
       movieApi.getCountryList(),
     ]);
 
-    const phimMoi = movieApi.parseMovieList(latestData?.items || []);
-    const phimBo  = movieApi.parseMovieList(phimBoData?.data?.items || []).slice(0, 12);
-    const phimLe  = movieApi.parseMovieList(phimLeData?.data?.items || []).slice(0, 12);
+    const phimMoi = movieApi.parseMovieList(Array.isArray(latestData?.items) ? latestData.items : []);
+    const phimBo  = movieApi.parseMovieList(Array.isArray(phimBoData?.data?.items) ? phimBoData.data.items : []).slice(0, 12);
+    const phimLe  = movieApi.parseMovieList(Array.isArray(phimLeData?.data?.items) ? phimLeData.data.items : []).slice(0, 12);
+    const dataWarning = !phimMoi.length && !phimBo.length && !phimLe.length;
 
     res.render('index', {
       title: 'Trang Chủ - PhimHay',
       phimMoi,
       phimBo,
       phimLe,
-      categories:  categories || [],
-      countries:   countries  || [],
+      dataWarning,
+      categories:  Array.isArray(categories) ? categories : [],
+      countries:   Array.isArray(countries) ? countries : [],
       currentPage: 'home',
     });
   } catch (err) {
-    console.error('❌ getHome Error:', err.message);
-    res.status(500).render('error', { message: 'Lỗi server!' });
+    renderServerError(res, 'getHome Error', err);
   }
 };
 
@@ -61,13 +73,12 @@ exports.searchMovies = async (req, res) => {
       matchedQuery,
       page,
       totalPages,
-      categories:  categories || [],
-      countries:   countries  || [],
+      categories:  Array.isArray(categories) ? categories : [],
+      countries:   Array.isArray(countries) ? countries : [],
       currentPage: 'search',
     });
   } catch (err) {
-    console.error('❌ searchMovies Error:', err.message);
-    res.status(500).render('error', { message: 'Lỗi server!' });
+    renderServerError(res, 'searchMovies Error', err);
   }
 };
 
@@ -126,16 +137,15 @@ exports.getMoviesByType = async (req, res) => {
       movies,
       page,
       totalPages,
-      categories:  categories || [],
-      countries:   countries  || [],
+      categories:  Array.isArray(categories) ? categories : [],
+      countries:   Array.isArray(countries) ? countries : [],
       filterTitle: typeName,
       filterType:  'type',
       filterSlug:  type,
       currentPage: type,
     });
   } catch (err) {
-    console.error('❌ getMoviesByType Error:', err.message);
-    res.status(500).render('error', { message: 'Lỗi server!' });
+    renderServerError(res, 'getMoviesByType Error', err);
   }
 };
 
@@ -160,16 +170,15 @@ exports.getMoviesByCategory = async (req, res) => {
       movies,
       page,
       totalPages,
-      categories:  categories || [],
-      countries:   countries  || [],
+      categories:  Array.isArray(categories) ? categories : [],
+      countries:   Array.isArray(countries) ? countries : [],
       filterTitle,
       filterType:  'the-loai',
       filterSlug:  slug,
       currentPage: 'category',
     });
   } catch (err) {
-    console.error('❌ getMoviesByCategory Error:', err.message);
-    res.status(500).render('error', { message: 'Lỗi server!' });
+    renderServerError(res, 'getMoviesByCategory Error', err);
   }
 };
 
@@ -194,16 +203,15 @@ exports.getMoviesByCountry = async (req, res) => {
       movies,
       page,
       totalPages,
-      categories:  categories || [],
-      countries:   countries  || [],
+      categories:  Array.isArray(categories) ? categories : [],
+      countries:   Array.isArray(countries) ? countries : [],
       filterTitle,
       filterType:  'quoc-gia',
       filterSlug:  slug,
       currentPage: 'country',
     });
   } catch (err) {
-    console.error('❌ getMoviesByCountry Error:', err.message);
-    res.status(500).render('error', { message: 'Lỗi server!' });
+    renderServerError(res, 'getMoviesByCountry Error', err);
   }
 };
 
@@ -219,18 +227,17 @@ exports.getMovieDetail = async (req, res) => {
       movieApi.getCountryList(),
     ]);
 
-    if (!movie) return res.status(404).render('404');
+    if (!movie) return res.status(404).render('404', { title: '404 - PhimHay', categories: [], countries: [], currentPage: '404' });
 
     res.render('movie-detail', {
       title:       `${movie.name} - PhimHay`,
       movie,
-      categories:  categories || [],
-      countries:   countries  || [],
+      categories:  Array.isArray(categories) ? categories : [],
+      countries:   Array.isArray(countries) ? countries : [],
       currentPage: 'detail',
     });
   } catch (err) {
-    console.error('❌ getMovieDetail Error:', err.message);
-    res.status(500).render('error', { message: 'Lỗi server!' });
+    renderServerError(res, 'getMovieDetail Error', err);
   }
 };
 
@@ -249,7 +256,7 @@ exports.watchMovie = async (req, res) => {
       movieApi.getCountryList(),
     ]);
 
-    if (!movie) return res.status(404).render('404');
+    if (!movie) return res.status(404).render('404', { title: '404 - PhimHay', categories: [], countries: [], currentPage: '404' });
 
     // Helper kiểm tra server type
     const isVS = (s) => s.serverName && s.serverName.toLowerCase().includes('vietsub');
@@ -329,7 +336,6 @@ exports.watchMovie = async (req, res) => {
     });
 
   } catch (err) {
-    console.error('❌ watchMovie Error:', err.message);
-    res.status(500).render('error', { message: 'Lỗi server!' });
+    renderServerError(res, 'watchMovie Error', err);
   }
 };

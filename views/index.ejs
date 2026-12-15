@@ -40,6 +40,14 @@
 <div class="content">
   <div class="container">
 
+    <% if(typeof dataWarning !== 'undefined' && dataWarning) { %>
+      <div class="empty-state" role="status">
+        <i class="fa fa-circle-exclamation"></i>
+        <p>Danh sách phim đang tải chậm</p>
+        <span>Vui lòng tải lại sau ít phút; website vẫn hoạt động.</span>
+      </div>
+    <% } %>
+
     <!-- Phim Mới -->
     <div class="section reveal">
       <div class="section-head">

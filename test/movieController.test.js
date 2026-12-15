@@ -4,6 +4,8 @@ const movieApi = require('../services/movieApiService');
 const movieController = require('../controllers/movieController');
 
 const originals = {
+  getLatestMovies: movieApi.getLatestMovies,
+  getMoviesByType: movieApi.getMoviesByType,
   searchMovies: movieApi.searchMovies,
   getCategoryList: movieApi.getCategoryList,
   getCountryList: movieApi.getCountryList,
@@ -40,4 +42,30 @@ test('search controller renders broadened results and provider source', async ()
   assert.equal(res.view, 'search');
   assert.equal(res.locals.matchedQuery, 'thần ai cập');
   assert.equal(res.locals.movies[0].source, 'vsmov');
+});
+
+test('home errors render a complete safe error page instead of throwing another view error', async () => {
+  movieApi.getLatestMovies = async () => { throw new Error('upstream failure'); };
+  movieApi.getMoviesByType = async () => ({ data: { items: [] } });
+  movieApi.getCategoryList = async () => [];
+  movieApi.getCountryList = async () => [];
+  const oldError = console.error;
+  console.error = () => {};
+
+  const res = {
+    statusCode: 200,
+    status(code) { this.statusCode = code; return this; },
+    render(view, locals) { this.view = view; this.locals = locals; },
+  };
+  try {
+    await movieController.getHome({ query: {} }, res);
+  } finally {
+    console.error = oldError;
+  }
+
+  assert.equal(res.statusCode, 500);
+  assert.equal(res.view, 'error');
+  assert.equal(res.locals.title, 'Lỗi - PhimHay');
+  assert.ok(Array.isArray(res.locals.categories));
+  assert.ok(Array.isArray(res.locals.countries));
 });
