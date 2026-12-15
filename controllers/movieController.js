@@ -21,13 +21,20 @@ const renderServerError = (res, label, err) => {
 // ===== TRANG CHỦ =====
 exports.getHome = async (req, res) => {
   try {
-    const [latestData, phimBoData, phimLeData, categories, countries] = await Promise.all([
+    // Keep the homepage alive when one provider or one catalog endpoint fails.
+    const results = await Promise.allSettled([
       movieApi.getLatestMovies(1),
       movieApi.getMoviesByType('phim-bo', 1),
       movieApi.getMoviesByType('phim-le', 1),
       movieApi.getCategoryList(),
       movieApi.getCountryList(),
     ]);
+    const values = results.map((result, index) => {
+      if (result.status === 'fulfilled') return result.value;
+      console.error(`❌ Homepage data request ${index + 1} failed:`, result.reason?.stack || result.reason);
+      return null;
+    });
+    const [latestData, phimBoData, phimLeData, categories, countries] = values;
 
     const phimMoi = movieApi.parseMovieList(Array.isArray(latestData?.items) ? latestData.items : []);
     const phimBo  = movieApi.parseMovieList(Array.isArray(phimBoData?.data?.items) ? phimBoData.data.items : []).slice(0, 12);
