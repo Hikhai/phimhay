@@ -107,9 +107,10 @@
 
           <!-- Nội dung -->
           <% if(movie.content) { %>
-            <div class="detail-desc">
+            <div class="detail-desc" id="detailDesc">
               <p><%= movie.content.replace(/<[^>]*>/g,'') %></p>
             </div>
+            <button type="button" class="detail-more" id="detailMore" hidden>Xem thêm</button>
           <% } %>
 
           <!-- Actions -->
@@ -214,4 +215,20 @@ document.querySelectorAll('.server-tab').forEach(tab => {
     document.querySelector(`.server-panel[data-server="${si}"]`).classList.add('active');
   });
 });
+
+const detailDesc = document.getElementById('detailDesc');
+const detailMore = document.getElementById('detailMore');
+const syncDetailMore = () => {
+  if (!detailDesc || !detailMore || detailDesc.classList.contains('is-open')) return;
+  detailMore.hidden = detailDesc.scrollHeight <= detailDesc.clientHeight + 4;
+};
+if (detailDesc && detailMore) {
+  syncDetailMore();
+  window.addEventListener('load', syncDetailMore);
+  detailMore.addEventListener('click', () => {
+    const open = detailDesc.classList.toggle('is-open');
+    detailMore.hidden = false;
+    detailMore.textContent = open ? 'Thu gọn' : 'Xem thêm';
+  });
+}
 </script>

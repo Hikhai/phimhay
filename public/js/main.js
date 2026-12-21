@@ -1,3 +1,14 @@
+/* Khóa phóng to/thu nhỏ bằng 2 ngón trên điện thoại. iOS bỏ qua user-scalable=no. */
+(() => {
+  const stopPinch = (event) => {
+    if (event.touches && event.touches.length > 1) event.preventDefault();
+  };
+  ['gesturestart', 'gesturechange', 'gestureend'].forEach((type) => {
+    document.addEventListener(type, (event) => event.preventDefault(), { passive: false });
+  });
+  document.addEventListener('touchmove', stopPinch, { passive: false });
+})();
+
 document.addEventListener('DOMContentLoaded', () => {
 
   const escapeHtml = (value = '') => String(value).replace(/[&<>"']/g, char => ({
@@ -63,8 +74,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Click ngoài → đóng
   document.addEventListener('click', e => {
-    if (isOpen && !navSearch?.contains(e.target)) {
-      if (!searchInp?.value?.trim()) closeSearch();
+    if (isOpen && !navSearch?.contains(e.target) && !suggest?.contains(e.target)) {
+      const mobileSearch = window.matchMedia('(max-width: 768px)').matches;
+      if (mobileSearch || !searchInp?.value?.trim()) closeSearch();
       else hideSuggest();
     }
   });
@@ -140,7 +152,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Global để dùng trong onclick
   window.hideSuggestGlobal = hideSuggest;
-  if (searchInp?.value?.trim()) openSearch();
+  // Trang kết quả đã hiện từ khóa; không mở sẵn ô tìm kiếm che nội dung trên điện thoại.
+  if (searchInp?.value?.trim() && !location.pathname.startsWith('/tim-kiem')) openSearch();
 
   // Debounce input
   searchInp?.addEventListener('input', () => {
@@ -192,8 +205,10 @@ document.addEventListener('DOMContentLoaded', () => {
   const spans    = ham?.querySelectorAll('span');
 
   const openDrawer = () => {
+    if (isOpen) closeSearch();
     drawer?.classList.add('open');
     backdrop?.classList.add('open');
+    nav?.classList.add('solid');
     document.body.style.overflow = 'hidden';
     if (spans) {
       spans[0].style.transform = 'translateY(7px) rotate(45deg)';
@@ -206,6 +221,7 @@ document.addEventListener('DOMContentLoaded', () => {
     drawer?.classList.remove('open');
     backdrop?.classList.remove('open');
     document.body.style.overflow = '';
+    tick();
     if (spans) spans.forEach(s => s.style.cssText = '');
   };
 
