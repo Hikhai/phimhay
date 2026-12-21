@@ -23,6 +23,9 @@ test('navigation and footer tolerate API taxonomy envelopes', async () => {
   const footer = await render('views/partials/footer.ejs', locals);
   assert.match(header, /\/the-loai\/hanh-dong/);
   assert.match(footer, /\/quoc-gia\/viet-nam/);
+  assert.match(header, /maximum-scale=1/);
+  assert.match(header, /user-scalable=no/);
+  assert.match(header, /viewport-fit=cover/);
 });
 
 test('movie cards preserve VSMOV as the detail source', async () => {

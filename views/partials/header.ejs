@@ -2,7 +2,11 @@
 <html lang="vi">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0d0d0d">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="format-detection" content="telephone=no">
   <title><%= typeof title !== 'undefined' && title ? title : 'PhimHay' %></title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
@@ -88,13 +92,10 @@
               name="q"
               id="searchInput"
               class="nav-search-input"
-              placeholder="Tìm phim, diễn viên... (Ctrl+K)"
+              placeholder="Tìm phim, diễn viên..."
               value="<%= typeof keyword !== 'undefined' ? keyword : '' %>"
               autocomplete="off">
           </form>
-
-          <!-- Suggest dropdown -->
-          <div class="search-suggest" id="searchSuggest"></div>
         </div>
 
         <button type="button" class="nav-search-btn" id="btnSearch" title="Tìm kiếm">
@@ -110,6 +111,9 @@
 
   </div>
 </nav>
+
+<!-- Suggest dropdown: ngoài navbar để không bị cắt bởi backdrop-filter -->
+<div class="search-suggest" id="searchSuggest"></div>
 
 <!-- Mobile Drawer -->
 <div class="drawer" id="drawer">
